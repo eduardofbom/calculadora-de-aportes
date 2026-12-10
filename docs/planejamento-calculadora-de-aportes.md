@@ -1,6 +1,6 @@
 # Calculadora de Aportes
 
-Planejamento SEW v1.0 para aprovação. Este documento reúne o escopo inicial, as decisões da sessão de UX/UI e o requisito de exportação em PNG.
+Planejamento SEW v1.0 aprovado em 10/12/2026. Este documento reúne o escopo inicial, as decisões da sessão de UX/UI e o requisito de exportação em PNG.
 
 ## Contexto e objetivo
 
@@ -27,6 +27,7 @@ Os três itens fazem parte da primeira versão. A documentação do projeto fica
 - O ativo entra com quantidade zero. A quantidade aceita inteiros de 0 a 100 e muda por digitação ou em passos de uma unidade pelos controles de mais e menos. Quantidade zero mantém o ativo na lista e contribui com R$ 0,00.
 - O botão de consulta busca ou atualiza preços sob demanda. Exibir a cotação ao lado do ativo, o horário quando disponível e uma nota discreta sobre o possível atraso de aproximadamente 30 minutos, sujeito às condições do provedor.
 - O total por ativo é a cotação multiplicada pela quantidade. O total alocado soma essas posições e o saldo é o aporte menos o total alocado. Exibir valores em reais com duas casas decimais e atualizar os cálculos a cada edição, usando as cotações disponíveis.
+- O aporte aceita zero e valores positivos com até duas casas decimais. Com o campo vazio ou inválido, manter o total alocado visível e o saldo indisponível. Informar como corrigir uma entrada inválida.
 - Se houver um ativo com quantidade positiva e sem cotação, mostrar o total alocado e o saldo **parciais**. Informar que os valores consideram apenas os ativos com cotação.
 - Se o saldo ficar negativo, exibir o valor em vermelho e a mensagem **Você ultrapassou o aporte**. Manter a edição disponível, sem modal. Se o saldo também for parcial, manter as duas indicações.
 - Se a cotação falhar, preservar aporte, ativos, quantidades e últimos preços conhecidos. Indicar possível desatualização e permitir nova tentativa.
@@ -64,5 +65,4 @@ Os três itens fazem parte da primeira versão. A documentação do projeto fica
 
 ## Questões em aberto
 
-- Definir os valores válidos para o aporte, incluindo campo vazio, zero e valor negativo, e o comportamento do resumo para entrada ausente ou inválida.
-- Validar a disponibilidade e as condições do provedor de dados na investigação técnica.
+- Validar a cotação autenticada e as condições de uso do provedor conforme a [investigação CALC-01](sprints/01/investigations/CALC-01.md).
