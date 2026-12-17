@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { isRecord, money } from "../../../lib/calculator";
 import { isPublicAssetDetail, publicAssetLabels } from "../../../lib/public-market";
 import type { PublicAssetDetail } from "../../../lib/public-market";
+import IndicatorCard from "../indicator-card";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -80,6 +81,7 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
           </div>
         </dl>
       </section>
+      <IndicatorCard title="P/VP" indicator={state.detail.priceToBook} format="multiple" />
     </>
   );
 }

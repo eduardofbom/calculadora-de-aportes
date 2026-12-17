@@ -1,0 +1,83 @@
+.rankings, .indicator {
+  margin-top: 20px;
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.categories h3 {
+  font-size: 1rem;
+  margin: 12px 0 8px;
+}
+
+.categories article + article {
+  margin-top: 12px;
+}
+
+.metricTitle {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.metadata, .coverage, .identity span {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.metadata + .metadata, .coverage {
+  margin-top: 4px;
+}
+
+.coverage {
+  font-weight: 700;
+}
+
+.items {
+  margin: 12px 0 0;
+  padding-left: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.items li {
+  border-top: 1px solid var(--border);
+  padding-left: 4px;
+}
+
+.items li::marker {
+  font-weight: 700;
+}
+
+.items a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 4px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.items a:hover {
+  background: var(--sage);
+}
+
+.identity {
+  display: grid;
+  gap: 2px;
+}
+
+.value {
+  text-align: end;
+}
+
+@media (max-width: 600px) {
+  .categories {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

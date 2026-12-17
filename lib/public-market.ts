@@ -1,5 +1,7 @@
 import type { Asset, AssetType, Quote } from "./calculator.ts";
 import { isQuote, isRecord, SYMBOL_PATTERN } from "./calculator.ts";
+import { isPublicReferenceDate, rankPublicMarket } from "./public-rankings.ts";
+import type { PublicRanking, PublicRankingInput } from "./public-rankings.ts";
 
 export type PublicAssetType = AssetType | "unit";
 
@@ -11,14 +13,28 @@ export interface PublicQuote extends Quote {
   source: string;
 }
 
+export interface PublicIndicator {
+  value: number;
+  source: string;
+  referenceDate: string;
+}
+
+export function isPublicIndicator(value: unknown): value is PublicIndicator {
+  return isRecord(value) && typeof value.value === "number" && Number.isFinite(value.value)
+    && typeof value.source === "string" && value.source.trim() !== ""
+    && isPublicReferenceDate(value.referenceDate);
+}
+
 export interface PublicAssetDetail {
   asset: PublicAsset;
   quote: PublicQuote | null;
+  priceToBook?: PublicIndicator | null;
 }
 
 interface PublicMarketTransport {
   search(term: string): Promise<PublicAsset[]>;
   asset(ticker: string): Promise<PublicAssetDetail | null>;
+  rankings?(): Promise<PublicRankingInput[]>;
 }
 
 export const publicAssetLabels: Record<PublicAssetType, string> = {
@@ -51,12 +67,26 @@ export function createPublicMarket(transport: PublicMarketTransport) {
       return (await transport.search(term.trim())).filter(isPublicAsset);
     },
 
+    async rankings(): Promise<PublicRanking[]> {
+      const inputs = await transport.rankings?.() ?? [];
+      return inputs.flatMap((input) => rankPublicMarket({
+        ...input,
+        entries: input.entries.filter(({ asset }) => isPublicAsset(asset)),
+      }));
+    },
+
     async asset(ticker: string): Promise<PublicAssetDetail | null> {
       const symbol = ticker.trim().toUpperCase();
       if (!SYMBOL_PATTERN.test(symbol)) return null;
       const detail = await transport.asset(symbol);
       if (!detail || !isPublicAsset(detail.asset) || detail.asset.symbol !== symbol) return null;
-      return { ...detail, quote: isPublicQuote(detail.quote) ? detail.quote : null };
+      return {
+        ...detail,
+        quote: isPublicQuote(detail.quote) ? detail.quote : null,
+        ...(detail.priceToBook !== undefined && {
+          priceToBook: isPublicIndicator(detail.priceToBook) ? detail.priceToBook : null,
+        }),
+      };
     },
   };
 }
