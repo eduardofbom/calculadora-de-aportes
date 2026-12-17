@@ -1,0 +1,87 @@
+.panel {
+  margin-top: 16px;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout time {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.readout strong {
+  font-size: 1.125rem;
+}
+
+.plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: 3px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scale:has(span:only-child) {
+  justify-content: center;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: clamp(135px, 32vw, 210px);
+  background: var(--sage);
+  border-radius: 10px;
+}
+
+.chart line,
+.chart path {
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--border);
+}
+
+.cursor {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+
+.series {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.slider {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
