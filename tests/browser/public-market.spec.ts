@@ -63,3 +63,43 @@ test("pesquisa por nome e ticker e abre fichas públicas de ação, unit e FII",
   await page.getByRole("link", { name: "Calculadora de Aportes" }).click();
   await expect(page.getByLabel("Valor do aporte")).toBeVisible();
 });
+
+test("explora fechamentos datados e encontra a lacuna no gráfico da ficha", async ({ page, isMobile }) => {
+  await page.route("**/api/pesquisa/ACAO3", (route) => route.fulfill({
+    json: {
+      asset: assets[0], quote: quotes[0], priceHistory: {
+        source: "Fonte histórica de teste",
+        referenceDate: "2026-12-11",
+        period: { start: "2025-12-10", end: "2026-12-10" },
+        points: [
+          { date: "2025-12-10", closeCents: 4000, comparableCents: 2000 },
+          { date: "2026-12-09", closeCents: null, comparableCents: null },
+          { date: "2026-12-10", closeCents: 2523, comparableCents: 2523 },
+        ],
+      },
+    } satisfies PublicAssetDetail,
+  }));
+  await page.route("**/api/pesquisa/FUNX11", (route) => route.fulfill({
+    json: { asset: assets[2], quote: null },
+  }));
+
+  await page.goto("/pesquisa/ACAO3");
+  const history = page.getByRole("region", { name: "Histórico de preços" });
+  await expect(history.getByText("Fonte histórica de teste")).toBeVisible();
+  await expect(history.getByText("11/12/2026")).toBeVisible();
+  await expect(history.getByText(/10\/12\/2025.*10\/12\/2026/)).toBeVisible();
+  const date = history.getByRole("slider", { name: "Pregão" });
+  await expect(history.getByRole("strong")).toHaveText("R$ 25,23");
+  if (isMobile) await date.tap();
+  else await date.press("ArrowLeft");
+  await expect(date).toHaveAttribute("aria-valuetext", "09/12/2026, Indisponível");
+  await expect(history.getByText("Indisponível", { exact: true })).toBeVisible();
+  await date.press("ArrowLeft");
+  await expect(date).toHaveAttribute("aria-valuetext", "10/12/2025, R$ 40,00");
+  await expect(history.getByRole("strong")).toHaveText("R$ 40,00");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  await page.goto("/pesquisa/FUNX11");
+  await expect(history.getByText("Indisponível", { exact: true })).toBeVisible();
+  await expect(history.getByRole("slider")).toHaveCount(0);
+});

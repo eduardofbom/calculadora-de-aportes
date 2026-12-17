@@ -1,0 +1,32 @@
+# Calculadora de Aportes
+
+Calculadora para simular aportes e área pública para pesquisar ações, units e FIIs negociados na B3.
+
+## Pesquisa de ativos
+
+**Pregão**:
+Sessão de negociação da B3 identificada pela data local da bolsa.
+
+**Cotação de fechamento**:
+Preço por ação, unit ou cota ao fim de um **pregão**.
+
+**Fechamento comparável**:
+**Cotação de fechamento** expressa na mesma base unitária dos demais pontos da comparação, com ajuste por eventos como desdobramentos e grupamentos.
+
+## Proventos
+
+**Provento**
+
+Evento de pagamento em dinheiro por ação, unit ou cota. Inclui dividendos, juros sobre capital próprio (JCP), rendimentos e amortizações.
+
+**Data-com**
+
+Data da posição que dá direito a receber o **provento**.
+
+**Data de pagamento**
+
+Data em que o **provento** foi pago.
+
+**Cobertura de proventos**
+
+Intervalo consultado pela **data de pagamento**, com indicação de cobertura completa ou parcial. A ausência de pagamentos só pode ser confirmada para um período com cobertura completa.

@@ -1,0 +1,43 @@
+.payments {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payments li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.payments li:last-child {
+  padding-bottom: 0;
+}
+
+.paymentHeader {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.paymentHeader h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.paymentHeader p {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.paymentHeader strong {
+  color: var(--ink);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  overflow-wrap: anywhere;
+}

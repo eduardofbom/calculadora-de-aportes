@@ -40,3 +40,30 @@ test("consulta a mesma ficha pelo ticker e distingue cotação zero de indispon�
   }
   assert.equal(await market.asset("ZZZZ11"), null);
 });
+
+test("a ficha entrega o histórico datado com fechamentos e lacunas da fonte", async () => {
+  const period = { start: "2025-12-10", end: "2026-12-10" };
+  const priceHistory = {
+    source: "Fonte de teste",
+    referenceDate: "2026-12-11",
+    period,
+    points: [
+      { date: "2025-12-10", closeCents: 4000, comparableCents: 2000 },
+      { date: "2026-12-09", closeCents: null, comparableCents: null },
+      { date: "2026-12-10", closeCents: 2523, comparableCents: 2523 },
+    ],
+  };
+  const market = createPublicMarket({
+    async search() { return assets; },
+    async asset(ticker) {
+      return ticker === "ACAO3"
+        ? { asset: assets[0], quote: null, priceHistory }
+        : { asset: assets[1], quote: null, priceHistory: {
+          ...priceHistory, period: { ...period, end: "2026-02-30" },
+        } };
+    },
+  });
+
+  assert.deepEqual((await market.asset("ACAO3"))?.priceHistory, priceHistory);
+  assert.equal((await market.asset("UNIT11"))?.priceHistory, null);
+});

@@ -2,9 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { isRecord, money } from "../../../lib/calculator";
+import { readPublicCompanyFundamentals } from "../../../lib/public-company-fundamentals";
+import { normalizePublicDistributions } from "../../../lib/public-distributions";
 import { isPublicAssetDetail, publicAssetLabels } from "../../../lib/public-market";
 import type { PublicAssetDetail } from "../../../lib/public-market";
 import IndicatorCard from "../indicator-card";
+import CompanyFundamentals from "./company-fundamentals";
+import DistributionHistory from "./distribution-history";
+import PriceHistory from "./price-history";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -31,7 +36,12 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
         const body: unknown = await response.json();
         if (!isPublicAssetDetail(body) || body.asset.symbol !== symbol) throw new Error();
         if (!controller.signal.aborted) {
-          setState({ status: "success", detail: body, sample: isRecord(body) && body.sample === true });
+          const distributions = normalizePublicDistributions(body.distributions, body.asset.type);
+          setState({
+            status: "success",
+            detail: { ...body, distributions },
+            sample: isRecord(body) && body.sample === true,
+          });
         }
       } catch {
         if (!controller.signal.aborted) setState({ status: "unavailable" });
@@ -81,7 +91,12 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
           </div>
         </dl>
       </section>
+      <PriceHistory history={state.detail.priceHistory} />
       <IndicatorCard title="P/VP" indicator={state.detail.priceToBook} format="multiple" />
+      {asset.type !== "fii" && (
+        <CompanyFundamentals fundamentals={readPublicCompanyFundamentals(state.detail.companyFundamentals)} />
+      )}
+      <DistributionHistory history={state.detail.distributions} assetType={asset.type} />
     </>
   );
 }
