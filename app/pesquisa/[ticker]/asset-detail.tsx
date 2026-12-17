@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { isRecord, money } from "../../../lib/calculator";
 import { readPublicCompanyFundamentals } from "../../../lib/public-company-fundamentals";
 import { normalizePublicDistributions } from "../../../lib/public-distributions";
-import { isPublicAssetDetail, publicAssetLabels } from "../../../lib/public-market";
+import { isPublicAssetDetail, publicAssetLabels, readPublicFiiFundamentals } from "../../../lib/public-market";
 import type { PublicAssetDetail } from "../../../lib/public-market";
 import IndicatorCard from "../indicator-card";
 import CompanyFundamentals from "./company-fundamentals";
+import YieldHistory from "./yield-history";
 import DistributionHistory from "./distribution-history";
+import FiiFundamentals from "./fii-fundamentals";
 import PriceHistory from "./price-history";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -93,10 +95,13 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
       </section>
       <PriceHistory history={state.detail.priceHistory} />
       <IndicatorCard title="P/VP" indicator={state.detail.priceToBook} format="multiple" />
-      {asset.type !== "fii" && (
+      {asset.type === "fii" ? (
+        <FiiFundamentals fundamentals={readPublicFiiFundamentals(state.detail.fiiFundamentals)} />
+      ) : (
         <CompanyFundamentals fundamentals={readPublicCompanyFundamentals(state.detail.companyFundamentals)} />
       )}
       <DistributionHistory history={state.detail.distributions} assetType={asset.type} />
+      <YieldHistory detail={state.detail} />
     </>
   );
 }

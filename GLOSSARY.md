@@ -30,3 +30,7 @@ Data em que o **provento** foi pago.
 **Cobertura de proventos**
 
 Intervalo consultado pela **data de pagamento**, com indicação de cobertura completa ou parcial. A ausência de pagamentos só pode ser confirmada para um período com cobertura completa.
+
+**Fechamento mensal**
+
+Último **pregão** do mês na B3. A data desse pregão independe da disponibilidade da **cotação de fechamento** do ativo.

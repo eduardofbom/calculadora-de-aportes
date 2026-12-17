@@ -10,10 +10,11 @@ const details: PublicAssetDetail[] = [
   {
     asset: { symbol: "ACAO3", name: "Companhia Exemplo", type: "stock" },
     quote: { cents: 2523, time, source },
+    monthEndSessions: ["2026-07-31", "2026-08-31", "2026-09-30", "2026-10-30", "2026-11-30"],
     distributions: {
       source,
       referenceDate,
-      coverage: { ...distributionCoverage, status: "complete" },
+      coverage: { ...distributionCoverage, from: "2025-08-01", status: "complete" },
       events: [
         {
           id: "acao3-2026-dividendo",
@@ -55,7 +56,11 @@ const details: PublicAssetDetail[] = [
         { date: "2026-04-10", closeCents: 4560, comparableCents: 2280 },
         { date: "2026-06-10", closeCents: null, comparableCents: null },
         { date: "2026-08-10", closeCents: 2410, comparableCents: 2410 },
+        { date: "2026-08-31", closeCents: null, comparableCents: null },
+        { date: "2026-09-30", closeCents: 2415, comparableCents: 2415 },
         { date: "2026-10-13", closeCents: 2310, comparableCents: 2310 },
+        { date: "2026-10-30", closeCents: 2395, comparableCents: 2395 },
+        { date: "2026-11-30", closeCents: 2480, comparableCents: 2480 },
         { date: referenceDate, closeCents: 2523, comparableCents: 2523 },
       ],
     },
@@ -109,6 +114,24 @@ const details: PublicAssetDetail[] = [
       ],
     },
     priceToBook: { value: 0.91, referenceDate, source },
+    fiiFundamentals: {
+      segment: { value: "Logística", referenceDate, source },
+      bookValuePerShare: { value: 121.34, referenceDate, source },
+      netAssets: { value: 987654321.09, referenceDate, source },
+      averageDailyLiquidity: { value: 712340.25, referenceDate, source },
+      physicalVacancy: { applicability: "applicable", indicator: { value: 0, referenceDate, source } },
+    },
+  },
+  {
+    asset: { symbol: "FUNR11", name: "Fundo de Recebíveis Exemplo", type: "fii" },
+    quote: null,
+    fiiFundamentals: {
+      segment: { value: "Títulos e Valores Mobiliários", referenceDate, source },
+      bookValuePerShare: { value: 98.54, referenceDate, source },
+      netAssets: { value: 168750000, referenceDate, source },
+      averageDailyLiquidity: null,
+      physicalVacancy: { applicability: "not-applicable", referenceDate, source },
+    },
   },
 ];
 

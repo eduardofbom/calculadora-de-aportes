@@ -1,34 +1,45 @@
 import { useId } from "react";
 import { isPublicIndicator } from "../../lib/public-market";
-import type { PublicIndicator } from "../../lib/public-market";
+import type { PublicIndicator, PublicMarketReference } from "../../lib/public-market";
 import type { MarketValueFormat } from "./market-format";
 import { formatMarketReferenceDate, formatMarketValue } from "./market-format";
 import styles from "./rankings.module.css";
 
-export default function IndicatorCard({ title, indicator, format, grouped = false }: {
+export function IndicatorProvenance({ reference }: { reference: PublicMarketReference | null }) {
+  return (
+    <>
+      <div>
+        <dt>Data de referência</dt>
+        <dd>{reference
+          ? <time dateTime={reference.referenceDate}>{formatMarketReferenceDate(reference.referenceDate)}</time>
+          : "Indisponível"}</dd>
+      </div>
+      <div>
+        <dt>Fonte</dt>
+        <dd>{reference?.source ?? "Indisponível"}</dd>
+      </div>
+    </>
+  );
+}
+
+export default function IndicatorCard({ title, indicator, format, grouped = false, reference, emptyValue = "Indisponível" }: {
   title: string;
   indicator: PublicIndicator | null | undefined;
   format: MarketValueFormat;
   grouped?: boolean;
+  reference?: PublicMarketReference | null;
+  emptyValue?: string;
 }) {
   const headingId = useId();
   const reading = isPublicIndicator(indicator) ? indicator : null;
   const Heading = grouped ? "h3" : "h2";
+  const provenance = !grouped && reference === undefined ? reading : reference;
   return (
     <section className={grouped ? "research-panel" : `research-panel ${styles.indicator}`} aria-labelledby={headingId}>
       <Heading id={headingId}>{title}</Heading>
-      <p className="research-price">{reading ? formatMarketValue(reading.value, format) : "Indisponível"}</p>
-      {!grouped && <dl className="research-quote">
-        <div>
-          <dt>Data de referência</dt>
-          <dd>{reading
-            ? <time dateTime={reading.referenceDate}>{formatMarketReferenceDate(reading.referenceDate)}</time>
-            : "Indisponível"}</dd>
-        </div>
-        <div>
-          <dt>Fonte</dt>
-          <dd>{reading?.source ?? "Indisponível"}</dd>
-        </div>
+      <p className="research-price">{reading ? formatMarketValue(reading.value, format) : emptyValue}</p>
+      {provenance !== undefined && <dl className="research-quote">
+        <IndicatorProvenance reference={provenance} />
       </dl>}
     </section>
   );
