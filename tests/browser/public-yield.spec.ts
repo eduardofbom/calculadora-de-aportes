@@ -53,4 +53,51 @@ for (const [symbol, type, unit, amount, percent] of [
     await expect(date).toHaveAttribute("aria-valuetext", "30/01/2026, Indisponível");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
+
+  test(`alterna frequência e unidade do DY de ${symbol} sem perder a outra seleção`, async ({ page, isMobile }) => {
+    const referenceDate = "2025-12-30";
+    const source = "Amostra";
+    const payment = { source, referenceDate, type: type === "stock" ? "dividend" : "income" } as const;
+    const detail: PublicAssetDetail = {
+      asset: { symbol, type, name: "Exemplo" }, quote: null,
+      monthEndSessions: ["2025-10-31", "2025-11-28", referenceDate],
+      yearEndSessions: ["2024-12-30", referenceDate],
+      distributions: {
+        source, referenceDate,
+        coverage: { from: "2019-12-31", through: referenceDate, status: "complete" },
+        events: [
+          { ...payment, id: "1", paymentDate: "2021-01-15", recordDate: "2021-01-04", grossAmountBrlPerUnit: 2 },
+          { ...payment, id: "2", paymentDate: "2025-12-15", recordDate: "2025-12-01", grossAmountBrlPerUnit: amount },
+        ],
+      },
+      priceHistory: {
+        source, referenceDate, period: { start: "2024-12-30", end: referenceDate },
+        points: [{ date: referenceDate, closeCents: 2500, comparableCents: 2500 }],
+      },
+    };
+    const market = createPublicMarket({ async search() { return []; }, async asset() { return detail; } });
+    await page.route(`**/api/pesquisa/${symbol}`, async (route) => route.fulfill({ json: await market.asset(symbol) }));
+    await page.goto(`/pesquisa/${symbol}`);
+    const chart = page.getByRole("region", { name: "Histórico de Dividend Yield" });
+    const frequency = chart.getByRole("combobox", { name: "Frequência" });
+    const selector = chart.getByRole("combobox", { name: "Unidade" });
+    const month = chart.getByRole("slider", { name: "Mês" });
+    const year = chart.getByRole("slider", { name: "Ano" });
+    await expect(month).toHaveAttribute("aria-valuetext", `30/12/2025, ${percent}`);
+    await expect(frequency).toBeVisible();
+    if (isMobile) await frequency.tap();
+    await frequency.selectOption({ label: "Anual" });
+    await expect(chart).toContainText("5 anos");
+    await expect(year).toHaveAttribute("aria-valuetext", type === "stock" ? "30/12/2025, 12,50%" : "30/12/2025, 12,60%");
+    await year.press("Home");
+    await expect(year).toHaveAttribute("aria-valuetext", "30/12/2024, Indisponível");
+    await selector.selectOption({ label: `R$ por ${unit}` });
+    await expect(year).toHaveAttribute("aria-valuetext", /30\/12\/2024, R\$\s2,00/);
+    await year.press("End");
+    await expect(chart).toContainText(type === "stock" ? "R$ 3,125" : "R$ 3,15");
+    await frequency.selectOption({ label: "Mensal" });
+    await expect(chart).toContainText("12 meses");
+    await expect(month).toHaveAttribute("aria-valuetext", /30\/12\/2025, R\$\s1,/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
 }

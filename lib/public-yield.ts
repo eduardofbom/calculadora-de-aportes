@@ -28,23 +28,26 @@ export function eligibleSum(history: PublicDistributionHistory | null | undefine
   return Number.isFinite(sum) ? sum : null;
 }
 
-export function monthlyYield(
+export function yieldSeries(
+  frequency: "monthly" | "annual",
   sessions: readonly string[],
   distributions: PublicDistributionHistory | null,
   prices: PublicPriceHistory | null,
 ): PublicYieldPoint[] {
   if (!Array.isArray(sessions)) return [];
+  const annual = frequency === "annual";
   let previousMonth: number | undefined;
   for (const date of sessions) {
     if (!isPublicReferenceDate(date)) return [];
     const session = new Date(date);
+    if (annual && session.getUTCMonth() !== 11) return [];
     const month = session.getUTCFullYear() * 12 + session.getUTCMonth();
-    if (previousMonth !== undefined && month !== previousMonth + 1) return [];
+    if (previousMonth !== undefined && month !== previousMonth + (annual ? 12 : 1)) return [];
     previousMonth = month;
   }
   const closes = new Map(prices?.points.map(({ date, closeCents }) => [date, closeCents]));
   return sessions.map((date) => {
-    const amount = eligibleSum(distributions, date);
+    const amount = eligibleSum(distributions, date, annual ? 5 : 1);
     const cents = closes.get(date);
     const ratio = amount !== null && cents && cents > 0 ? amount / (cents / 100) : null;
     return { date, amount, ratio: Number.isFinite(ratio) ? ratio : null };

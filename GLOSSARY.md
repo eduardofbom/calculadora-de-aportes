@@ -37,3 +37,11 @@ Intervalo consultado pela **data de pagamento**, com indicação de cobertura co
 **Fechamento mensal**
 
 Último **pregão** do mês na B3. A data desse pregão independe da disponibilidade da **cotação de fechamento** do ativo.
+
+**Fechamento anual**
+
+Último **pregão** do ano na B3, mesmo quando falta a **cotação de fechamento** do ativo.
+
+**Dividend Yield anual no histórico**
+
+Soma dos **proventos** elegíveis pagos nos cinco anos até o **fechamento anual**, por ação, unit ou cota. Em percentual, divide-se essa soma pela **cotação de fechamento** daquele pregão e multiplica-se por 100.

@@ -13,10 +13,12 @@ const units = { stock: "ação", unit: "unit", fii: "cota" };
 
 export default function YieldHistory({ detail }: { detail: PublicAssetDetail }) {
   const [percent, setPercent] = useState(true);
-  const { distributions, monthlyYield } = detail;
+  const [annual, setAnnual] = useState(false);
+  const { distributions } = detail;
+  const series = annual ? detail.annualYield : detail.monthlyYield;
   const prices = isPublicPriceHistory(detail.priceHistory) ? detail.priceHistory : null;
-  const points = Array.isArray(monthlyYield) && monthlyYield.every((point) => isPublicReferenceDate(point?.date))
-    ? monthlyYield.map(({ date, amount, ratio }) => {
+  const points = Array.isArray(series) && series.every((point) => isPublicReferenceDate(point?.date))
+    ? series.map(({ date, amount, ratio }) => {
       const value = percent ? ratio : amount;
       const covered = distributions?.coverage.status === "complete" && (!percent || prices);
       return { date, value: covered && Number.isFinite(value) ? value : null };
@@ -27,7 +29,12 @@ export default function YieldHistory({ detail }: { detail: PublicAssetDetail }) 
     <section className={`research-panel ${styles.panel}`} aria-labelledby="yield-title">
       <h2 id="yield-title">Histórico de Dividend Yield</h2>
       <div className={styles.controls}>
-        <p>Mensal · Janela móvel de 12 meses</p>
+        <label>Frequência
+          <select value={annual ? "annual" : "monthly"} onChange={(event) => setAnnual(event.target.value === "annual")}>
+            <option value="monthly">Mensal</option>
+            <option value="annual">Anual</option>
+          </select>
+        </label>
         <label>Unidade
           <select value={percent ? "percent" : "amount"} onChange={(event) => setPercent(event.target.value === "percent")}>
             <option value="percent">%</option>
@@ -35,6 +42,7 @@ export default function YieldHistory({ detail }: { detail: PublicAssetDetail }) 
           </select>
         </label>
       </div>
+      <p>Soma móvel de {annual ? "5 anos" : "12 meses"}</p>
       <dl className="research-quote">
         <div>
           <dt>Fonte dos proventos</dt>
@@ -48,7 +56,7 @@ export default function YieldHistory({ detail }: { detail: PublicAssetDetail }) 
         </div>}
       </dl>
       {points.length > 0
-        ? <HistoryChart dotted label="Mês" points={points}
+        ? <HistoryChart key={annual ? "annual" : "monthly"} dotted label={annual ? "Ano" : "Mês"} points={points}
           period={{ start: points[0].date, end: points[points.length - 1].date }}
           format={percent ? (value) => formatMarketValue(value, "percent") : amounts.format}
           gapMessage={percent

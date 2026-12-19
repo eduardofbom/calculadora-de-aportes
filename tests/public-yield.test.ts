@@ -90,3 +90,59 @@ test("em fevereiro bissexto ajusta o início, preserva a soma com preço zero e 
   const partial = { ...detail.distributions!, coverage: { from: "2023-03-01", through: end, status: "partial" as const } };
   assert.deepEqual(await monthly({ ...detail, distributions: partial }), [{ date: end, amount: null, ratio: null }]);
 });
+
+test("DY anual soma cinco anos de pagamentos até cada fechamento anual, sem anualizar", async () => {
+  const detail: PublicAssetDetail = {
+    ...stock,
+    yearEndSessions: ["2023-12-28", "2024-12-30", "2025-12-30"],
+    distributions: {
+      source, referenceDate,
+      coverage: { status: "complete", from: "2019-12-31", through: referenceDate },
+      events: [
+        { ...payment("dividend", "2020-12-30", 5), recordDate: "2020-12-01" },
+        { ...payment("dividend", "2020-12-31", 2), recordDate: "2020-12-01" },
+        payment("jcp", "2025-12-30", 1),
+        payment("amortization", "2025-12-15", 12),
+        payment("dividend", "2026-01-02", 8),
+      ],
+    },
+    priceHistory: {
+      source, referenceDate, period: { start: "2024-12-01", end: referenceDate },
+      points: [
+        { date: "2024-12-27", closeCents: 2000, comparableCents: 2000 },
+        { date: "2025-12-30", closeCents: 2500, comparableCents: 1000 },
+      ],
+    },
+  };
+  const market = createPublicMarket({ async search() { return []; }, async asset() { return detail; } });
+  assert.deepEqual((await market.asset("ACAO3"))?.annualYield, [
+    { date: "2023-12-28", amount: null, ratio: null },
+    { date: "2024-12-30", amount: 7, ratio: null },
+    { date: "2025-12-30", amount: 3, ratio: 0.12 },
+  ]);
+});
+
+test("DY anual de FII distingue zero confirmado, cobertura parcial e calendário inválido", async () => {
+  const date = "2025-12-30";
+  const detail: PublicAssetDetail = {
+    asset: { symbol: "FUNX11", name: "Fundo", type: "fii" }, quote: null,
+    yearEndSessions: [date],
+    distributions: {
+      source, referenceDate,
+      coverage: { status: "complete", from: "2020-12-31", through: referenceDate },
+      events: [payment("amortization", "2025-11-14", 10)],
+    },
+    priceHistory: {
+      source, referenceDate, period: { start: date, end: date },
+      points: [{ date, closeCents: 2000, comparableCents: 2000 }],
+    },
+  };
+  const market = createPublicMarket({ async search() { return []; }, async asset() { return detail; } });
+  assert.deepEqual((await market.asset("FUNX11"))?.annualYield, [{ date, amount: 0, ratio: 0 }]);
+  detail.distributions!.coverage.status = "partial";
+  assert.deepEqual((await market.asset("FUNX11"))?.annualYield, [{ date, amount: null, ratio: null }]);
+  detail.yearEndSessions = ["2023-12-28", date];
+  assert.deepEqual((await market.asset("FUNX11"))?.annualYield, []);
+  detail.yearEndSessions = ["2025-11-28"];
+  assert.deepEqual((await market.asset("FUNX11"))?.annualYield, []);
+});

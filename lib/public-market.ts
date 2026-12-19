@@ -1,4 +1,4 @@
-import { monthlyYield } from "./public-yield.ts";
+import { yieldSeries } from "./public-yield.ts";
 import type { PublicYieldPoint } from "./public-yield.ts";
 import type { Asset, AssetType, Quote } from "./calculator.ts";
 import { isQuote, isRecord, SYMBOL_PATTERN } from "./calculator.ts";
@@ -159,6 +159,8 @@ export interface PublicAssetDetail {
   asset: PublicAsset;
   monthEndSessions?: readonly string[];
   monthlyYield?: PublicYieldPoint[];
+  yearEndSessions?: readonly string[];
+  annualYield?: PublicYieldPoint[];
   quote: PublicQuote | null;
   priceToBook?: PublicIndicator | null;
   priceHistory?: PublicPriceHistory | null;
@@ -233,7 +235,10 @@ export function createPublicMarket(transport: PublicMarketTransport) {
       return {
         ...detail,
         ...((detail.monthEndSessions !== undefined || detail.monthlyYield !== undefined) && {
-          monthlyYield: monthlyYield(detail.monthEndSessions ?? [], distributions, prices),
+          monthlyYield: yieldSeries("monthly", detail.monthEndSessions ?? [], distributions, prices),
+        }),
+        ...((detail.yearEndSessions !== undefined || detail.annualYield !== undefined) && {
+          annualYield: yieldSeries("annual", detail.yearEndSessions ?? [], distributions, prices),
         }),
         quote: isPublicQuote(detail.quote) ? detail.quote : null,
         ...(detail.priceHistory !== undefined && {

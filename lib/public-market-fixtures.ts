@@ -10,12 +10,22 @@ const details: PublicAssetDetail[] = [
   {
     asset: { symbol: "ACAO3", name: "Companhia Exemplo", type: "stock" },
     quote: { cents: 2523, time, source },
+    yearEndSessions: ["2023-12-28", "2024-12-30", "2025-12-30"],
     monthEndSessions: ["2026-07-31", "2026-08-31", "2026-09-30", "2026-10-30", "2026-11-30"],
     distributions: {
       source,
       referenceDate,
-      coverage: { ...distributionCoverage, from: "2025-08-01", status: "complete" },
+      coverage: { ...distributionCoverage, from: "2019-12-31", status: "complete" },
       events: [
+        {
+          id: "acao3-2023-dividendo",
+          type: "dividend",
+          grossAmountBrlPerUnit: 1.25,
+          recordDate: "2023-07-10",
+          paymentDate: "2023-08-01",
+          source,
+          referenceDate,
+        },
         {
           id: "acao3-2026-dividendo",
           type: "dividend",
@@ -49,9 +59,11 @@ const details: PublicAssetDetail[] = [
     priceHistory: {
       source,
       referenceDate,
-      period: { start: "2025-12-10", end: referenceDate },
+      period: { start: "2024-12-30", end: referenceDate },
       points: [
+        { date: "2024-12-30", closeCents: 4200, comparableCents: 2100 },
         { date: "2025-12-10", closeCents: 4000, comparableCents: 2000 },
+        { date: "2025-12-30", closeCents: 4100, comparableCents: 2050 },
         { date: "2026-02-10", closeCents: 4220, comparableCents: 2110 },
         { date: "2026-04-10", closeCents: 4560, comparableCents: 2280 },
         { date: "2026-06-10", closeCents: null, comparableCents: null },
