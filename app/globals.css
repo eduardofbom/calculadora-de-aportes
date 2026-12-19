@@ -139,3 +139,76 @@ p, h1, h2 { margin: 0; }
   .list-head, .asset-row { grid-template-columns: minmax(0, .95fr) minmax(0, .9fr) 80px minmax(0, .9fr) 24px; column-gap: 3px; }
   .section-head .button { font-size: .78rem; }
 }
+
+.site-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 18px;
+}
+.site-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px;
+  color: var(--green);
+  font-size: .88rem;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.site-navigation a[aria-current="page"] { color: var(--ink); text-decoration: none; }
+
+.research-panel {
+  padding: clamp(14px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+}
+.research-panel label { display: block; margin-bottom: 6px; font-size: .88rem; font-weight: 700; }
+.research-search { display: flex; gap: 8px; }
+.research-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid #b8c8b9;
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: #fff;
+}
+.research-message { margin-top: 12px; font-size: .88rem; }
+.research-results { margin: 14px 0 0; padding: 0; list-style: none; }
+.research-results li { border-top: 1px solid var(--border); }
+.research-results a {
+  display: grid;
+  grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 4px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.research-results a:hover { background: var(--sage); }
+.research-class {
+  display: inline-block;
+  justify-self: end;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--sage);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.research-heading { display: grid; gap: 7px; }
+.research-heading .research-class { justify-self: start; }
+.research-heading p { color: var(--muted); }
+.research-price { margin-top: 6px; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.research-quote { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 14px 0 0; }
+.research-quote dt { color: var(--muted); font-size: .8rem; font-weight: 700; }
+.research-quote dd { margin: 4px 0 0; }
+
+@media (max-width: 420px) {
+  .research-results a { grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) auto; font-size: .9rem; }
+}
