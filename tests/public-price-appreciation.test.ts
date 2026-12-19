@@ -112,6 +112,11 @@ test("não substitui pregões ausentes por cotações antigas na ficha ou no ran
   const valid = history(1000, 1000, 1500);
   for (const priceHistory of [
     { ...valid, comparisonSessions: undefined },
+    { ...valid, comparisonSessions: { asOf: referenceDate, initial: initialSession, final: "2026-01-12" },
+      points: [valid.points[0], { ...valid.points[2], date: "2026-01-12" }] },
+    { ...valid, period: { start: "2025-10-10", end: referenceDate },
+      comparisonSessions: { asOf: referenceDate, initial: "2025-10-10", final: finalSession },
+      points: [{ ...valid.points[0], date: "2025-10-10" }, valid.points[2]] },
     { ...valid, points: [valid.points[0], { ...valid.points[2], date: "2026-01-02" }] },
     { ...valid, period: { start: "2025-01-02", end: referenceDate },
       points: [{ ...valid.points[0], date: "2025-01-02" }, valid.points[2]] },

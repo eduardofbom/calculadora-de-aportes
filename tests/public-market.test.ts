@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPublicMarket } from "../lib/public-market.ts";
+import { createPublicMarket, readPublicAssetDetail } from "../lib/public-market.ts";
 import type { PublicAsset, PublicAssetDetail } from "../lib/public-market.ts";
 
 const assets: PublicAsset[] = [
@@ -66,4 +66,28 @@ test("a ficha entrega o histórico datado com fechamentos e lacunas da fonte", a
 
   assert.deepEqual((await market.asset("ACAO3"))?.priceHistory, priceHistory);
   assert.equal((await market.asset("UNIT11"))?.priceHistory, null);
+});
+
+test("a cotação pública rejeita datas civis impossíveis e preserva datas e instantes válidos", async () => {
+  for (const time of ["2026-02-30", "2026-02-28", date]) {
+    const quote = { cents: 1234, time, source: "Fonte de teste" };
+    const market = createPublicMarket({
+      async search() { return []; },
+      async asset() { return { asset: assets[0], quote }; },
+    });
+    assert.deepEqual((await market.asset("ACAO3"))?.quote, time === "2026-02-30" ? null : quote);
+  }
+});
+
+test("a leitura HTTP preserva indicadores e séries publicados sem preencher lacunas", () => {
+  const referenceDate = "2026-12-10";
+  const source = "Publicação de teste";
+  const detail: PublicAssetDetail = {
+    asset: assets[0], quote: null,
+    priceAppreciation: { source, referenceDate, startDate: "2025-12-10", value: 0.25 },
+    dividendYield: { source, referenceDate, closeDate: referenceDate, coverage: "complete", value: 0.05 },
+    monthlyYield: [{ date: "2026-11-30", amount: 1.25, ratio: null }],
+    annualYield: [{ date: "2025-12-30", amount: null, ratio: null }],
+  };
+  assert.deepEqual(readPublicAssetDetail(detail, "ACAO3"), detail);
 });

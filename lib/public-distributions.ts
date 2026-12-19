@@ -42,25 +42,51 @@ function isDistribution(event: unknown, assetType: PublicAssetType): event is Pu
     && isPublicReferenceDate(paymentDate) && recordDate <= paymentDate;
 }
 
-export function normalizePublicDistributions(
-  history: unknown,
-  assetType: PublicAssetType,
-): PublicDistributionHistory | null {
-  if (!isRecord(history)) return null;
+type DistributionEnvelope = Omit<PublicDistributionHistory, "events"> & { events: readonly unknown[] };
+
+function isEnvelope(history: unknown): history is DistributionEnvelope {
+  if (!isRecord(history)) return false;
   const { source, referenceDate, coverage, events } = history;
   if (!isText(source) || !isPublicReferenceDate(referenceDate) || !isRecord(coverage) || !Array.isArray(events)) {
-    return null;
+    return false;
   }
   const { status, from, through } = coverage;
   if ((status !== "complete" && status !== "partial")
     || !isPublicReferenceDate(from) || !isPublicReferenceDate(through) || from > through || through > referenceDate) {
-    return null;
+    return false;
   }
 
+  return true;
+}
+
+function isPayment(event: unknown, assetType: PublicAssetType, history: DistributionEnvelope): event is PublicDistribution {
+  return isDistribution(event, assetType) && event.referenceDate <= history.referenceDate
+    && event.paymentDate >= history.coverage.from && event.paymentDate <= history.coverage.through;
+}
+
+export function isPublishedDistributionHistory(
+  history: unknown, assetType: PublicAssetType,
+): history is PublicDistributionHistory {
+  if (!isEnvelope(history)) return false;
+  const ids = new Set<string>();
+  let previous = history.referenceDate;
+  for (const event of history.events) {
+    if (!isPayment(event, assetType, history) || ids.has(event.id) || event.paymentDate > previous) return false;
+    ids.add(event.id);
+    previous = event.paymentDate;
+  }
+  return true;
+}
+
+export function normalizePublicDistributions(
+  history: unknown,
+  assetType: PublicAssetType,
+): PublicDistributionHistory | null {
+  if (!isEnvelope(history)) return null;
+  const { source, referenceDate, coverage: { from, through, status }, events } = history;
   const byId = new Map<string, PublicDistribution | null>();
   for (const event of events) {
-    if (!isDistribution(event, assetType) || event.referenceDate > referenceDate
-      || event.paymentDate < from || event.paymentDate > through) continue;
+    if (!isPayment(event, assetType, history)) continue;
     byId.set(event.id, byId.has(event.id) ? null : event);
   }
   const payments = [...byId.values()].filter((event) => event !== null)

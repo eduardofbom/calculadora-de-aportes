@@ -44,10 +44,15 @@ export function isPublicPriceHistory(value: unknown): value is PublicPriceHistor
   return true;
 }
 
+// Allow weekends and holiday closures, but never extrapolate beyond one calendar week.
+const maxSessionGapMs = 7 * 24 * 60 * 60 * 1000;
+
 export function calculatePriceAppreciation(history: PublicPriceHistory, asOf: string): PublicPriceAppreciation | null {
   const start = anniversaryDate(asOf, 1);
   const sessions = history.comparisonSessions;
-  if (sessions && sessions.asOf !== asOf) return null;
+  if (sessions && (sessions.asOf !== asOf
+    || Date.parse(start) - Date.parse(sessions.initial) > maxSessionGapMs
+    || Date.parse(asOf) - Date.parse(sessions.final) > maxSessionGapMs)) return null;
   if (history.period.start > start || history.period.end < asOf) return null;
 
   let initial: PublicPricePoint | undefined;

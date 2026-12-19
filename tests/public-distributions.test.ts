@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPublicMarket } from "../lib/public-market.ts";
+import { createPublicMarket, readPublicAssetDetail } from "../lib/public-market.ts";
 import type { PublicAssetDetail } from "../lib/public-market.ts";
 
 const asset = { symbol: "ACAO3", name: "Companhia Teste", type: "stock" } as const;
@@ -84,4 +84,11 @@ test("preserva pagamentos verificados e sinaliza cobertura parcial quando há re
   assert.equal(distributions?.coverage.status, "partial");
   assert.deepEqual(distributions?.events.map(({ type, grossAmountBrlPerUnit }) =>
     [type, grossAmountBrlPerUnit]), [["amortization", 22.48], ["income", 1.17]]);
+});
+
+test("a leitura HTTP rejeita proventos duplicados ou fora de ordem sem corrigir a publicação", () => {
+  for (const events of [[dividend, jcp], [jcp, jcp]]) {
+    const distributions = { source, referenceDate, coverage: complete, events };
+    assert.equal(readPublicAssetDetail({ asset, quote: null, distributions }, "ACAO3")?.distributions, null);
+  }
 });

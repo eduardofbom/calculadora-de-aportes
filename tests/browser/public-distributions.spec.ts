@@ -31,7 +31,7 @@ test("exibe pagamentos brutos, datas distintas e proveniência na ficha", async 
   await page.route("**/api/pesquisa/ACAO3", (route) => route.fulfill({ json: {
     asset: { symbol: "ACAO3", name: "Companhia Teste", type: "stock" },
     quote: null,
-    distributions: history,
+    distributions: { ...history, events: [history.events[1], history.events[0]] },
   } }));
   await page.goto("/pesquisa/ACAO3");
   const payments = page.getByRole("region", { name: "Histórico de proventos" });
@@ -62,8 +62,8 @@ test("distingue cobertura parcial, ausência confirmada e dados indisponíveis",
           ...history,
           coverage: { ...history.coverage, status: "partial" },
           events: [
-            { ...history.events[0], type: "income", grossAmountBrlPerUnit: 1.17 },
             { ...history.events[1], type: "amortization", grossAmountBrlPerUnit: 22.48 },
+            { ...history.events[0], type: "income", grossAmountBrlPerUnit: 1.17 },
           ],
         },
       },

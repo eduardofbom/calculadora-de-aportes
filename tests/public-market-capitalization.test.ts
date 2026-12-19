@@ -129,12 +129,13 @@ test("separa o valor total do ticker mais líquido e omite totais conflitantes",
   ];
   const market = createPublicMarket({
     async search() { return []; },
-    async asset() { return null; },
+    async asset() { return { asset: unit, quote: null, marketCapitalization: null }; },
     async rankings() {
       return [{ metric: marketCapitalizationMetric, source, referenceDate,
         coverage: { stocks: "complete", fiis: "complete" }, entries }];
     },
   });
+  assert.deepEqual((await market.asset(unit.symbol))?.marketCapitalization, reading(500));
   const [stocks] = await market.rankings();
   assert.deepEqual(stocks.items, [{ position: 1, asset: unit, value: 500 }]);
   assert.equal(stocks.coverage, "partial");
