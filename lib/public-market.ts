@@ -140,7 +140,8 @@ export function isPublicAsset(value: unknown): value is PublicAsset {
 
 function isPublicQuote(value: unknown): value is PublicQuote {
   return isRecord(value) && typeof value.source === "string" && value.source.trim() !== "" && isQuote(value)
-    && (value.time === null || !/^\d{4}-\d{2}-\d{2}$/.test(value.time) || isPublicReferenceDate(value.time));
+    && (value.time === null || !/^\d{4}-\d{2}-\d{2}/.test(value.time)
+      || isPublicReferenceDate(value.time.slice(0, 10)));
 }
 
 function readSessions(value: unknown): string[] {
@@ -254,13 +255,14 @@ export function createPublicMarket(transport: PublicMarketTransport) {
       const symbol = ticker.trim().toUpperCase();
       if (!SYMBOL_PATTERN.test(symbol)) return null;
       const detail = prepareAssetDetail(await transport.asset(symbol), symbol);
-      if (!detail || detail.marketCapitalization || !transport.rankings) return detail;
+      if (!detail || !transport.rankings) return detail;
 
       // A company's total may be reported only under another share class.
       const totals = await rankings(marketCapitalizationMetric.id).catch(() => []);
       for (const { items, referenceDate, source } of totals) {
+        if (detail.marketCapitalization && referenceDate < detail.marketCapitalization.referenceDate) continue;
         const item = items.find(({ asset }) => asset.symbol === symbol && asset.type === detail.asset.type);
-        if (item) return { ...detail, marketCapitalization: { value: item.value, referenceDate, source } };
+        if (item) detail.marketCapitalization = { value: item.value, referenceDate, source };
       }
       return detail;
     },

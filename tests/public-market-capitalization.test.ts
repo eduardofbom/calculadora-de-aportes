@@ -140,3 +140,30 @@ test("separa o valor total do ticker mais líquido e omite totais conflitantes",
   assert.deepEqual(stocks.items, [{ position: 1, asset: unit, value: 500 }]);
   assert.equal(stocks.coverage, "partial");
 });
+
+test("a ficha usa o total consolidado da mesma data ou mais recente e preserva a leitura direta se a fonte falhar", async () => {
+  for (const [date, failed, useRanking] of [
+    ["2026-12-09", false, true],
+    ["2026-12-10", false, true],
+    ["2026-12-11", false, false],
+    ["2026-12-09", true, false],
+  ] as const) {
+    const direct = { source: "Ficha direta", referenceDate: date, value: 400 };
+    const market = createPublicMarket({
+      async search() { return []; },
+      async asset() { return { asset: unit, quote: null, marketCapitalization: direct }; },
+      async rankings() {
+        if (failed) throw new Error("Fonte indisponível");
+        return [{
+          metric: marketCapitalizationMetric, source, referenceDate,
+          coverage: { stocks: "complete", fiis: "complete" },
+          entries: [
+            { asset: primaryShare, entityId: "alpha", averageDailyTradingValueBrl: 10, marketCapitalization: reading(500) },
+            { asset: unit, entityId: "alpha", averageDailyTradingValueBrl: 100 },
+          ],
+        }];
+      },
+    });
+    assert.deepEqual((await market.asset(unit.symbol))?.marketCapitalization, useRanking ? reading(500) : direct);
+  }
+});

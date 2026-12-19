@@ -69,13 +69,13 @@ test("a ficha entrega o histórico datado com fechamentos e lacunas da fonte", a
 });
 
 test("a cotação pública rejeita datas civis impossíveis e preserva datas e instantes válidos", async () => {
-  for (const time of ["2026-02-30", "2026-02-28", date]) {
+  for (const time of ["2026-02-30", "2026-02-30T15:00:00Z", "2026-02-28", date]) {
     const quote = { cents: 1234, time, source: "Fonte de teste" };
     const market = createPublicMarket({
       async search() { return []; },
       async asset() { return { asset: assets[0], quote }; },
     });
-    assert.deepEqual((await market.asset("ACAO3"))?.quote, time === "2026-02-30" ? null : quote);
+    assert.deepEqual((await market.asset("ACAO3"))?.quote, time.startsWith("2026-02-30") ? null : quote);
   }
 });
 
