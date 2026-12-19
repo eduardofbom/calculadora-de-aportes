@@ -13,6 +13,9 @@ Preço por ação, unit ou cota ao fim de um **pregão**.
 **Fechamento comparável**:
 **Cotação de fechamento** expressa na mesma base unitária dos demais pontos da comparação, com ajuste por eventos como desdobramentos e grupamentos.
 
+**Valorização em 12 meses**:
+Variação percentual do preço entre os **fechamentos comparáveis** de uma janela de 12 meses. Considera exclusivamente a mudança do preço por ação, unit ou cota.
+
 ## Proventos
 
 **Provento**

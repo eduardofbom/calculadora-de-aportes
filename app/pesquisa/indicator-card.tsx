@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { isPublicIndicator } from "../../lib/public-market";
 import type { PublicIndicator, PublicMarketReference } from "../../lib/public-market";
+import { isPublicReferenceDate } from "../../lib/public-rankings";
 import type { MarketValueFormat } from "./market-format";
 import { formatMarketReferenceDate, formatMarketValue } from "./market-format";
 import styles from "./rankings.module.css";
@@ -22,10 +23,13 @@ export function IndicatorProvenance({ reference }: { reference: PublicMarketRefe
   );
 }
 
-export default function IndicatorCard({ title, indicator, format, grouped = false, reference, emptyValue = "Indisponível" }: {
+export default function IndicatorCard({
+  title, indicator, format, periodStart, grouped = false, reference, emptyValue = "Indisponível",
+}: {
   title: string;
   indicator: PublicIndicator | null | undefined;
   format: MarketValueFormat;
+  periodStart?: string;
   grouped?: boolean;
   reference?: PublicMarketReference | null;
   emptyValue?: string;
@@ -39,6 +43,12 @@ export default function IndicatorCard({ title, indicator, format, grouped = fals
       <Heading id={headingId}>{title}</Heading>
       <p className="research-price">{reading ? formatMarketValue(reading.value, format) : emptyValue}</p>
       {provenance !== undefined && <dl className="research-quote">
+        {reading && isPublicReferenceDate(periodStart) && periodStart < reading.referenceDate && (
+          <div>
+            <dt>Pregão inicial</dt>
+            <dd><time dateTime={periodStart}>{formatMarketReferenceDate(periodStart)}</time></dd>
+          </div>
+        )}
         <IndicatorProvenance reference={provenance} />
       </dl>}
     </section>

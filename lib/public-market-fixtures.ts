@@ -1,6 +1,6 @@
 import { createPublicMarket } from "./public-market.ts";
 import type { PublicAssetDetail } from "./public-market.ts";
-import { priceToBookMetric } from "./public-rankings.ts";
+import { priceAppreciationMetric, priceToBookMetric } from "./public-rankings.ts";
 
 const source = "Amostra de desenvolvimento";
 const referenceDate = "2026-12-10";
@@ -114,6 +114,15 @@ const details: PublicAssetDetail[] = [
       ],
     },
     priceToBook: { value: 0.91, referenceDate, source },
+    priceHistory: {
+      source,
+      referenceDate,
+      period: { start: "2025-12-10", end: referenceDate },
+      points: [
+        { date: "2025-12-10", closeCents: 1500, comparableCents: 6000 },
+        { date: referenceDate, closeCents: 6750, comparableCents: 6750 },
+      ],
+    },
     fiiFundamentals: {
       segment: { value: "Logística", referenceDate, source },
       bookValuePerShare: { value: 121.34, referenceDate, source },
@@ -152,6 +161,12 @@ export const fixturePublicMarket = createPublicMarket({
       referenceDate,
       coverage: { stocks: "partial", fiis: "partial" },
       entries: details.map(({ asset, priceToBook }) => ({ asset, value: priceToBook?.value })),
+    }, {
+      metric: priceAppreciationMetric,
+      source,
+      referenceDate,
+      coverage: { stocks: "partial", fiis: "partial" },
+      entries: details,
     }];
   },
   async asset(symbol) {

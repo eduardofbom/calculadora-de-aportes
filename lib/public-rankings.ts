@@ -1,4 +1,4 @@
-import type { PublicAsset } from "./public-market.ts";
+import type { PublicAsset, PublicPriceHistory } from "./public-market.ts";
 
 export const publicRankingCategories = ["stocks", "fiis"] as const;
 export type PublicRankingCategory = typeof publicRankingCategories[number];
@@ -8,7 +8,7 @@ export interface PublicRankingMetric {
   id: string;
   title: string;
   order: "asc" | "desc";
-  format: "multiple";
+  format: "multiple" | "percent";
   period?: string;
 }
 
@@ -19,12 +19,20 @@ export const priceToBookMetric = {
   format: "multiple",
 } satisfies PublicRankingMetric;
 
+export const priceAppreciationMetric = {
+  id: "price-appreciation",
+  title: "Maiores valorizações em 12 meses",
+  order: "desc",
+  format: "percent",
+  period: "Variação entre fechamentos comparáveis em 12 meses.",
+} satisfies PublicRankingMetric;
+
 export interface PublicRankingInput {
   metric: PublicRankingMetric;
   referenceDate: string;
   source: string;
   coverage: Record<PublicRankingCategory, PublicRankingCoverage>;
-  entries: readonly { asset: PublicAsset; value: unknown }[];
+  entries: readonly { asset: PublicAsset; value?: unknown; priceHistory?: PublicPriceHistory | null }[];
 }
 
 export interface PublicRanking {

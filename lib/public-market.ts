@@ -4,7 +4,7 @@ import type { Asset, AssetType, Quote } from "./calculator.ts";
 import { isQuote, isRecord, SYMBOL_PATTERN } from "./calculator.ts";
 import { readPublicCompanyFundamentals } from "./public-company-fundamentals.ts";
 import type { PublicCompanyFundamentals } from "./public-company-fundamentals.ts";
-import { isPublicReferenceDate, rankPublicMarket } from "./public-rankings.ts";
+import { isPublicReferenceDate, priceAppreciationMetric, rankPublicMarket } from "./public-rankings.ts";
 import type { PublicRanking, PublicRankingInput } from "./public-rankings.ts";
 import { normalizePublicDistributions } from "./public-distributions.ts";
 import type { PublicDistributionHistory } from "./public-distributions.ts";
@@ -26,6 +26,10 @@ export interface PublicMarketReference {
 
 export interface PublicIndicator extends PublicMarketReference {
   value: number;
+}
+
+export interface PublicPriceAppreciation extends PublicIndicator {
+  startDate: string;
 }
 
 function isPublicMarketReference(value: unknown): value is PublicMarketReference {
@@ -126,6 +130,31 @@ export function isPublicPriceHistory(value: unknown): value is PublicPriceHistor
   return true;
 }
 
+function calculatePriceAppreciation(history: PublicPriceHistory, asOf: string): PublicPriceAppreciation | null {
+  const anniversary = new Date(asOf);
+  const month = anniversary.getUTCMonth();
+  anniversary.setUTCFullYear(anniversary.getUTCFullYear() - 1);
+  if (anniversary.getUTCMonth() !== month) anniversary.setUTCDate(0);
+  const start = anniversary.toISOString().slice(0, 10);
+  if (history.period.start > start || history.period.end < asOf) return null;
+
+  let initial: PublicPricePoint | undefined;
+  let final: PublicPricePoint | undefined;
+  for (const point of history.points) {
+    if (point.date > asOf) break;
+    if (point.date <= start) initial = point;
+    final = point;
+  }
+  if (!initial?.comparableCents || !final?.comparableCents || final.date <= start) return null;
+
+  return {
+    value: final.comparableCents / initial.comparableCents - 1,
+    source: history.source,
+    referenceDate: final.date,
+    startDate: initial.date,
+  };
+}
+
 export interface PublicAssetDetail {
   asset: PublicAsset;
   monthEndSessions?: readonly string[];
@@ -133,6 +162,7 @@ export interface PublicAssetDetail {
   quote: PublicQuote | null;
   priceToBook?: PublicIndicator | null;
   priceHistory?: PublicPriceHistory | null;
+  priceAppreciation?: PublicPriceAppreciation | null;
   companyFundamentals?: PublicCompanyFundamentals | null;
   distributions?: PublicDistributionHistory | null;
   fiiFundamentals?: PublicFiiFundamentals | null;
@@ -176,10 +206,21 @@ export function createPublicMarket(transport: PublicMarketTransport) {
 
     async rankings(): Promise<PublicRanking[]> {
       const inputs = await transport.rankings?.() ?? [];
-      return inputs.flatMap((input) => rankPublicMarket({
-        ...input,
-        entries: input.entries.filter(({ asset }) => isPublicAsset(asset)),
-      }));
+      return inputs.flatMap((input) => {
+        const entries = input.entries.filter(({ asset }) => isPublicAsset(asset));
+        if (input.metric.id !== priceAppreciationMetric.id) return rankPublicMarket({ ...input, entries });
+        if (!isPublicReferenceDate(input.referenceDate)) return [];
+        return rankPublicMarket({
+          ...input,
+          metric: priceAppreciationMetric,
+          entries: entries.map(({ asset, priceHistory }) => ({
+            asset,
+            value: isPublicPriceHistory(priceHistory)
+              ? calculatePriceAppreciation(priceHistory, input.referenceDate)?.value
+              : undefined,
+          })),
+        });
+      });
     },
 
     async asset(ticker: string): Promise<PublicAssetDetail | null> {
@@ -197,6 +238,7 @@ export function createPublicMarket(transport: PublicMarketTransport) {
         quote: isPublicQuote(detail.quote) ? detail.quote : null,
         ...(detail.priceHistory !== undefined && {
           priceHistory: prices,
+          priceAppreciation: prices ? calculatePriceAppreciation(prices, prices.period.end) : null,
         }),
         ...(detail.companyFundamentals !== undefined && {
           companyFundamentals: detail.asset.type === "fii"

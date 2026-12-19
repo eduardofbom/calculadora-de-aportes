@@ -95,6 +95,12 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
       </section>
       <PriceHistory history={state.detail.priceHistory} />
       <IndicatorCard title="P/VP" indicator={state.detail.priceToBook} format="multiple" />
+      <IndicatorCard
+        title="Valorização em 12 meses"
+        indicator={state.detail.priceAppreciation}
+        format="percent"
+        periodStart={state.detail.priceAppreciation?.startDate}
+      />
       {asset.type === "fii" ? (
         <FiiFundamentals fundamentals={readPublicFiiFundamentals(state.detail.fiiFundamentals)} />
       ) : (
