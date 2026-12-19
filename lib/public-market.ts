@@ -1,11 +1,13 @@
-import { yieldSeries } from "./public-yield.ts";
-import type { PublicYieldPoint } from "./public-yield.ts";
+import { currentDividendYield, yieldSeries } from "./public-yield.ts";
+import type { PublicDividendYield, PublicYieldPoint } from "./public-yield.ts";
 import type { Asset, AssetType, Quote } from "./calculator.ts";
 import { isQuote, isRecord, SYMBOL_PATTERN } from "./calculator.ts";
 import { readPublicCompanyFundamentals } from "./public-company-fundamentals.ts";
 import type { PublicCompanyFundamentals } from "./public-company-fundamentals.ts";
-import { isPublicReferenceDate, priceAppreciationMetric, rankPublicMarket } from "./public-rankings.ts";
-import type { PublicRanking, PublicRankingInput } from "./public-rankings.ts";
+import {
+  dividendYieldMetric, isPublicReferenceDate, marketCapitalizationMetric, priceAppreciationMetric, rankPublicMarket,
+} from "./public-rankings.ts";
+import type { PublicRanking, PublicRankingEntry, PublicRankingInput } from "./public-rankings.ts";
 import { normalizePublicDistributions } from "./public-distributions.ts";
 import type { PublicDistributionHistory } from "./public-distributions.ts";
 
@@ -32,7 +34,7 @@ export interface PublicPriceAppreciation extends PublicIndicator {
   startDate: string;
 }
 
-function isPublicMarketReference(value: unknown): value is PublicMarketReference {
+export function isPublicMarketReference(value: unknown): value is PublicMarketReference {
   return isRecord(value) && typeof value.source === "string" && value.source.trim() !== ""
     && isPublicReferenceDate(value.referenceDate);
 }
@@ -157,12 +159,14 @@ function calculatePriceAppreciation(history: PublicPriceHistory, asOf: string): 
 
 export interface PublicAssetDetail {
   asset: PublicAsset;
+  dividendYield?: PublicDividendYield | null;
   monthEndSessions?: readonly string[];
   monthlyYield?: PublicYieldPoint[];
   yearEndSessions?: readonly string[];
   annualYield?: PublicYieldPoint[];
   quote: PublicQuote | null;
   priceToBook?: PublicIndicator | null;
+  marketCapitalization?: PublicIndicator | null;
   priceHistory?: PublicPriceHistory | null;
   priceAppreciation?: PublicPriceAppreciation | null;
   companyFundamentals?: PublicCompanyFundamentals | null;
@@ -200,6 +204,53 @@ export function isPublicAssetDetail(value: unknown): value is PublicAssetDetail 
   return isRecord(value) && isPublicAsset(value.asset) && (value.quote === null || isPublicQuote(value.quote));
 }
 
+function readMarketCapitalization(value: unknown): PublicIndicator | null {
+  return isPublicIndicator(value) && value.value >= 0 ? value : null;
+}
+
+function marketCapitalizationEntries(input: PublicRankingInput, entries: readonly PublicRankingEntry[]) {
+  const groups = new Map<string, PublicRankingEntry[]>();
+  const candidates: { asset: PublicAsset; value?: number }[] = [];
+
+  for (const entry of entries) {
+    const { asset, entityId } = entry;
+    if (typeof entityId !== "string" || !entityId.trim()) {
+      candidates.push({ asset });
+      continue;
+    }
+    const key = `${asset.type === "fii" ? "fii" : "company"}:${entityId.trim()}`;
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+
+  function valueFor({ marketCapitalization }: PublicRankingEntry) {
+    const reading = readMarketCapitalization(marketCapitalization);
+    return reading && reading.source === input.source && reading.referenceDate === input.referenceDate
+      && reading.value > 0 ? reading.value : undefined;
+  }
+
+  for (const group of groups.values()) {
+    const isFund = group[0].asset.type === "fii";
+    if (!isFund && new Set(group.map(({ asset }) => asset.symbol)).size > 1 && group.some((entry) => {
+      const volume = entry.averageDailyTradingValueBrl;
+      return typeof volume !== "number" || !Number.isFinite(volume) || volume < 0;
+    })) {
+      candidates.push({ asset: group[0].asset });
+      continue;
+    }
+
+    group.sort((left, right) =>
+      (isFund ? 0 : (right.averageDailyTradingValueBrl ?? 0) - (left.averageDailyTradingValueBrl ?? 0))
+      || left.asset.symbol.localeCompare(right.asset.symbol, "pt-BR"),
+    );
+    const selected = isFund ? group.find((entry) => valueFor(entry) !== undefined) ?? group[0] : group[0];
+    candidates.push({ asset: selected.asset, value: valueFor(selected) });
+  }
+
+  return candidates;
+}
+
 export function createPublicMarket(transport: PublicMarketTransport) {
   return {
     async search(term: string): Promise<PublicAsset[]> {
@@ -210,6 +261,28 @@ export function createPublicMarket(transport: PublicMarketTransport) {
       const inputs = await transport.rankings?.() ?? [];
       return inputs.flatMap((input) => {
         const entries = input.entries.filter(({ asset }) => isPublicAsset(asset));
+        if (input.metric.id === dividendYieldMetric.id) {
+          if (!isPublicReferenceDate(input.referenceDate)) return [];
+          return rankPublicMarket({
+            ...input,
+            metric: dividendYieldMetric,
+            entries: entries.map(({ asset, distributions, priceHistory }) => ({
+              asset,
+              value: currentDividendYield(
+                normalizePublicDistributions(distributions, asset.type),
+                isPublicPriceHistory(priceHistory) ? priceHistory : null,
+                input.referenceDate,
+              )?.value,
+            })),
+          });
+        }
+        if (input.metric.id === marketCapitalizationMetric.id) {
+          return rankPublicMarket({
+            ...input,
+            metric: marketCapitalizationMetric,
+            entries: marketCapitalizationEntries(input, entries),
+          });
+        }
         if (input.metric.id !== priceAppreciationMetric.id) return rankPublicMarket({ ...input, entries });
         if (!isPublicReferenceDate(input.referenceDate)) return [];
         return rankPublicMarket({
@@ -232,8 +305,12 @@ export function createPublicMarket(transport: PublicMarketTransport) {
       if (!detail || !isPublicAsset(detail.asset) || detail.asset.symbol !== symbol) return null;
       const distributions = normalizePublicDistributions(detail.distributions, detail.asset.type);
       const prices = isPublicPriceHistory(detail.priceHistory) ? detail.priceHistory : null;
+      const yieldReference = prices?.period.end ?? distributions?.referenceDate;
       return {
         ...detail,
+        ...((detail.distributions !== undefined || detail.priceHistory !== undefined || detail.dividendYield !== undefined) && {
+          dividendYield: yieldReference ? currentDividendYield(distributions, prices, yieldReference) : null,
+        }),
         ...((detail.monthEndSessions !== undefined || detail.monthlyYield !== undefined) && {
           monthlyYield: yieldSeries("monthly", detail.monthEndSessions ?? [], distributions, prices),
         }),
@@ -255,6 +332,9 @@ export function createPublicMarket(transport: PublicMarketTransport) {
         }),
         ...(detail.fiiFundamentals !== undefined && {
           fiiFundamentals: detail.asset.type === "fii" ? readPublicFiiFundamentals(detail.fiiFundamentals) : null,
+        }),
+        ...(detail.marketCapitalization !== undefined && {
+          marketCapitalization: readMarketCapitalization(detail.marketCapitalization),
         }),
         ...(detail.priceToBook !== undefined && {
           priceToBook: isPublicIndicator(detail.priceToBook) ? detail.priceToBook : null,

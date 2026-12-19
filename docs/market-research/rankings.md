@@ -16,6 +16,14 @@
 - A classificação usa a variação sem arredondamento, da maior para a menor, incluindo zero confirmado e variações negativas. O percentual exibido tem duas casas decimais. As regras de desempate, Top 5 e cobertura parcial seguem as demais listas.
 - Cada lista indica a referência da publicação e a fonte. A ficha informa os dois pregões da comparação e a fonte dos fechamentos.
 
+## Valor de mercado
+
+- Ações e units são agrupadas pelo identificador verificado da empresa. FIIs são agrupados pelo identificador verificado do fundo. Os identificadores da amostra são atribuídos explicitamente a entidades fictícias.
+- O ranking de ações e units usa o valor total da empresa. O ticker representativo é o de maior volume financeiro médio diário em reais nos 20 pregões encerrados na data de referência. Em caso de empate, prevalece a ordem alfabética do ticker. Quando há mais de um ticker e a fonte deixa algum volume indisponível, a empresa fica fora da lista e a cobertura fica parcial.
+- O ranking de FIIs usa o valor de mercado de todas as cotas. Se a fonte informar múltiplos tickers elegíveis para o mesmo fundo, prevalece a ordem alfabética do ticker.
+- As duas listas ordenam os valores positivos do maior para o menor, com desempate alfabético pelo ticker representativo. O valor deve corresponder à fonte e à data de referência da lista. Na ficha, o cartão mostra valor em reais, fonte e data, e aceita zero confirmado.
+- O valor total da entidade fornecido para o ticker representativo deve ser o mesmo fornecido para a ficha na mesma referência. A amostra compartilha esse valor entre todos os tickers da entidade.
+
 ## Consulta
 
 A consulta pública recebe um conjunto de candidatos por indicador, com data, fonte e cobertura por categoria. A classificação limita e numera os itens após ordenar os valores elegíveis. Cada entrada aponta para a ficha pelo ticker do ativo. Os cálculos e as regras de seleção específicas do indicador alimentam os candidatos.

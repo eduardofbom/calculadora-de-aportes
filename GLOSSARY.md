@@ -16,6 +16,12 @@ Preço por ação, unit ou cota ao fim de um **pregão**.
 **Valorização em 12 meses**:
 Variação percentual do preço entre os **fechamentos comparáveis** de uma janela de 12 meses. Considera exclusivamente a mudança do preço por ação, unit ou cota.
 
+**Valor de mercado**:
+Valor total da empresa ou valor de mercado de todas as cotas do FII, expresso em reais.
+
+**Ticker representativo**:
+Ticker que identifica a empresa ou o fundo no ranking de **valor de mercado**. Para uma empresa, é o ticker de seu ativo mais líquido.
+
 ## Proventos
 
 **Provento**
@@ -33,6 +39,10 @@ Data em que o **provento** foi pago.
 **Cobertura de proventos**
 
 Intervalo consultado pela **data de pagamento**, com indicação de cobertura completa ou parcial. A ausência de pagamentos só pode ser confirmada para um período com cobertura completa.
+
+**Dividend Yield em 12 meses**
+
+Razão entre os **proventos** elegíveis brutos pagos por unidade nos 12 meses até a data de referência e a última **cotação de fechamento** válida até essa data. Considera dividendos e JCP para ações e units e rendimentos para FIIs. Amortizações não entram na soma.
 
 **Fechamento mensal**
 

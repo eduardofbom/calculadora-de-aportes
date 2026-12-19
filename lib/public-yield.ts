@@ -1,11 +1,17 @@
 import type { PublicDistributionHistory } from "./public-distributions.ts";
-import type { PublicPriceHistory } from "./public-market.ts";
+import type { PublicMarketReference, PublicPriceHistory, PublicPricePoint } from "./public-market.ts";
 import { isPublicReferenceDate } from "./public-rankings.ts";
 
 export interface PublicYieldPoint {
   date: string;
   amount: number | null;
   ratio: number | null;
+}
+
+export interface PublicDividendYield extends PublicMarketReference {
+  value: number | null;
+  closeDate: string | null;
+  coverage: "complete" | "partial" | "unavailable";
 }
 
 /** Requires distributions normalized for the asset class. */
@@ -28,6 +34,34 @@ export function eligibleSum(history: PublicDistributionHistory | null | undefine
   return Number.isFinite(sum) ? sum : null;
 }
 
+function yieldRatio(amount: number | null, cents: number | null | undefined) {
+  if (amount === null || !cents || cents <= 0) return null;
+  const ratio = amount / (cents / 100);
+  return Number.isFinite(ratio) ? ratio : null;
+}
+
+export function currentDividendYield(
+  distributions: PublicDistributionHistory | null,
+  prices: PublicPriceHistory | null,
+  asOf: string,
+): PublicDividendYield | null {
+  if (!distributions && !prices) return null;
+  const amount = eligibleSum(distributions, asOf);
+  let close: PublicPricePoint | undefined;
+  for (const point of prices?.points ?? []) {
+    if (point.date > asOf) break;
+    if (point.closeCents && point.closeCents > 0) close = point;
+  }
+  const sources = new Set([distributions?.source, prices?.source].filter(Boolean));
+  return {
+    value: yieldRatio(amount, close?.closeCents),
+    source: [...sources].join(" · "),
+    referenceDate: asOf,
+    closeDate: close?.date ?? null,
+    coverage: amount !== null ? "complete" : distributions ? "partial" : "unavailable",
+  };
+}
+
 export function yieldSeries(
   frequency: "monthly" | "annual",
   sessions: readonly string[],
@@ -48,8 +82,6 @@ export function yieldSeries(
   const closes = new Map(prices?.points.map(({ date, closeCents }) => [date, closeCents]));
   return sessions.map((date) => {
     const amount = eligibleSum(distributions, date, annual ? 5 : 1);
-    const cents = closes.get(date);
-    const ratio = amount !== null && cents && cents > 0 ? amount / (cents / 100) : null;
-    return { date, amount, ratio: Number.isFinite(ratio) ? ratio : null };
+    return { date, amount, ratio: yieldRatio(amount, closes.get(date)) };
   });
 }

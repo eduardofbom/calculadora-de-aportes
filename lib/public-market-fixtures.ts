@@ -1,14 +1,25 @@
 import { createPublicMarket } from "./public-market.ts";
 import type { PublicAssetDetail } from "./public-market.ts";
-import { priceAppreciationMetric, priceToBookMetric } from "./public-rankings.ts";
+import { dividendYieldMetric, marketCapitalizationMetric, priceAppreciationMetric, priceToBookMetric } from "./public-rankings.ts";
 
 const source = "Amostra de desenvolvimento";
 const referenceDate = "2026-12-10";
 const time = "2026-12-10T20:00:00.000Z";
 const distributionCoverage = { from: "2025-12-11", through: referenceDate };
+const companyCapitalization = { value: 8_540_000_000, referenceDate, source };
+
+const rankingIdentities: Record<string, { entityId: string; averageDailyTradingValueBrl?: number }> = {
+  ACAO3: { entityId: "sample-industrial-company", averageDailyTradingValueBrl: 412_000 },
+  ACAO4: { entityId: "sample-industrial-company", averageDailyTradingValueBrl: 30_000 },
+  UNIT11: { entityId: "sample-energy-company" },
+  FUNX11: { entityId: "sample-logistics-fund" },
+  FUNR11: { entityId: "sample-receivables-fund" },
+};
+
 const details: PublicAssetDetail[] = [
   {
     asset: { symbol: "ACAO3", name: "Companhia Exemplo", type: "stock" },
+    marketCapitalization: companyCapitalization,
     quote: { cents: 2523, time, source },
     yearEndSessions: ["2023-12-28", "2024-12-30", "2025-12-30"],
     monthEndSessions: ["2026-07-31", "2026-08-31", "2026-09-30", "2026-10-30", "2026-11-30"],
@@ -79,6 +90,7 @@ const details: PublicAssetDetail[] = [
   },
   {
     asset: { symbol: "UNIT11", name: "Energia Exemplo", type: "unit" },
+    marketCapitalization: { value: 3_400_000_000, referenceDate, source },
     quote: { cents: 0, time, source },
     distributions: {
       source,
@@ -99,6 +111,7 @@ const details: PublicAssetDetail[] = [
   },
   {
     asset: { symbol: "FUNX11", name: "Fundo Exemplo", type: "fii" },
+    marketCapitalization: { value: 725_001_250, referenceDate, source },
     quote: null,
     distributions: {
       source,
@@ -145,7 +158,28 @@ const details: PublicAssetDetail[] = [
   },
   {
     asset: { symbol: "FUNR11", name: "Fundo de Recebíveis Exemplo", type: "fii" },
+    marketCapitalization: { value: 176_500_000, referenceDate, source },
     quote: null,
+    distributions: {
+      source,
+      referenceDate,
+      coverage: { ...distributionCoverage, status: "complete" },
+      events: [{
+        id: "funr11-2026-rendimento",
+        type: "income",
+        grossAmountBrlPerUnit: 9.52,
+        recordDate: "2026-10-30",
+        paymentDate: "2026-11-16",
+        source,
+        referenceDate: "2026-11-03",
+      }],
+    },
+    priceHistory: {
+      source,
+      referenceDate,
+      period: { start: referenceDate, end: referenceDate },
+      points: [{ date: referenceDate, closeCents: 9854, comparableCents: null }],
+    },
     fiiFundamentals: {
       segment: { value: "Títulos e Valores Mobiliários", referenceDate, source },
       bookValuePerShare: { value: 98.54, referenceDate, source },
@@ -153,6 +187,11 @@ const details: PublicAssetDetail[] = [
       averageDailyLiquidity: null,
       physicalVacancy: { applicability: "not-applicable", referenceDate, source },
     },
+  },
+  {
+    asset: { symbol: "ACAO4", name: "Companhia Exemplo", type: "stock" },
+    marketCapitalization: companyCapitalization,
+    quote: null,
   },
 ];
 
@@ -168,6 +207,12 @@ export const fixturePublicMarket = createPublicMarket({
   },
   async rankings() {
     return [{
+      metric: dividendYieldMetric,
+      source,
+      referenceDate,
+      coverage: { stocks: "partial", fiis: "partial" },
+      entries: details,
+    }, {
       metric: priceToBookMetric,
       source,
       referenceDate,
@@ -179,6 +224,14 @@ export const fixturePublicMarket = createPublicMarket({
       referenceDate,
       coverage: { stocks: "partial", fiis: "partial" },
       entries: details,
+    }, {
+      metric: marketCapitalizationMetric,
+      source,
+      referenceDate,
+      coverage: { stocks: "partial", fiis: "partial" },
+      entries: details.map(({ asset, marketCapitalization }) => ({
+        asset, marketCapitalization, ...rankingIdentities[asset.symbol],
+      })),
     }];
   },
   async asset(symbol) {

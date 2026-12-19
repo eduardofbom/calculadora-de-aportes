@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import { isRecord, money } from "../../../lib/calculator";
 import { readPublicCompanyFundamentals } from "../../../lib/public-company-fundamentals";
 import { normalizePublicDistributions } from "../../../lib/public-distributions";
-import { isPublicAssetDetail, publicAssetLabels, readPublicFiiFundamentals } from "../../../lib/public-market";
+import {
+  isPublicAssetDetail, isPublicIndicator, isPublicMarketReference, publicAssetLabels, readPublicFiiFundamentals,
+} from "../../../lib/public-market";
 import type { PublicAssetDetail } from "../../../lib/public-market";
+import { dividendYieldMetric } from "../../../lib/public-rankings";
 import IndicatorCard from "../indicator-card";
 import CompanyFundamentals from "./company-fundamentals";
 import YieldHistory from "./yield-history";
@@ -66,7 +69,7 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
     );
   }
 
-  const { asset, quote } = state.detail;
+  const { asset, quote, dividendYield } = state.detail;
   return (
     <>
       <header className="page-header research-heading">
@@ -94,6 +97,20 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
         </dl>
       </section>
       <PriceHistory history={state.detail.priceHistory} />
+      <IndicatorCard
+        title="Dividend Yield"
+        indicator={isPublicIndicator(dividendYield) ? dividendYield : null}
+        format={dividendYieldMetric.format}
+        reference={isPublicMarketReference(dividendYield) ? dividendYield : null}
+        closeDate={dividendYield?.closeDate}
+      >
+        <p className="research-message">{dividendYieldMetric.period}</p>
+        <p className="research-message">
+          {dividendYield?.coverage === "complete" && "Cobertura completa."}
+          {dividendYield?.coverage === "partial" && "Cobertura parcial."}
+          {(!dividendYield || dividendYield.coverage === "unavailable") && "Cobertura de proventos indisponível."}
+        </p>
+      </IndicatorCard>
       <IndicatorCard title="P/VP" indicator={state.detail.priceToBook} format="multiple" />
       <IndicatorCard
         title="Valorização em 12 meses"
@@ -101,6 +118,7 @@ export default function AssetDetail({ symbol }: { symbol: string }) {
         format="percent"
         periodStart={state.detail.priceAppreciation?.startDate}
       />
+      <IndicatorCard title="Valor de mercado" indicator={state.detail.marketCapitalization} format="currency" />
       {asset.type === "fii" ? (
         <FiiFundamentals fundamentals={readPublicFiiFundamentals(state.detail.fiiFundamentals)} />
       ) : (

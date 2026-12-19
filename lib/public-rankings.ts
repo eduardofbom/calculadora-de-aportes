@@ -1,4 +1,5 @@
-import type { PublicAsset, PublicPriceHistory } from "./public-market.ts";
+import type { PublicDistributionHistory } from "./public-distributions.ts";
+import type { PublicAsset, PublicIndicator, PublicPriceHistory } from "./public-market.ts";
 
 export const publicRankingCategories = ["stocks", "fiis"] as const;
 export type PublicRankingCategory = typeof publicRankingCategories[number];
@@ -8,7 +9,7 @@ export interface PublicRankingMetric {
   id: string;
   title: string;
   order: "asc" | "desc";
-  format: "multiple" | "percent";
+  format: "multiple" | "percent" | "currency";
   period?: string;
 }
 
@@ -27,12 +28,39 @@ export const priceAppreciationMetric = {
   period: "Variação entre fechamentos comparáveis em 12 meses.",
 } satisfies PublicRankingMetric;
 
+export const dividendYieldMetric = {
+  id: "dividend-yield",
+  title: "Maiores Dividend Yields",
+  order: "desc",
+  format: "percent",
+  period: "Proventos elegíveis brutos pagos nos últimos 12 meses sobre o último fechamento válido.",
+} satisfies PublicRankingMetric;
+
+export const marketCapitalizationMetric = {
+  id: "market-capitalization",
+  title: "Maiores valores de mercado",
+  order: "desc",
+  format: "currency",
+} satisfies PublicRankingMetric;
+
+export interface PublicRankingEntry {
+  asset: PublicAsset;
+  value?: unknown;
+  priceHistory?: PublicPriceHistory | null;
+  distributions?: PublicDistributionHistory | null;
+  /** Identidade da empresa ou do fundo informada pela fonte. */
+  entityId?: string;
+  /** Volume financeiro médio diário, em reais, nos últimos 20 pregões. */
+  averageDailyTradingValueBrl?: number | null;
+  marketCapitalization?: PublicIndicator | null;
+}
+
 export interface PublicRankingInput {
   metric: PublicRankingMetric;
   referenceDate: string;
   source: string;
   coverage: Record<PublicRankingCategory, PublicRankingCoverage>;
-  entries: readonly { asset: PublicAsset; value?: unknown; priceHistory?: PublicPriceHistory | null }[];
+  entries: readonly PublicRankingEntry[];
 }
 
 export interface PublicRanking {

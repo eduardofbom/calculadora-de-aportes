@@ -9,7 +9,7 @@ const percentages = new Intl.NumberFormat("pt-BR", {
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const referenceDates = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "UTC" });
 
-export type MarketValueFormat = PublicRankingMetric["format"] | "currency";
+export type MarketValueFormat = PublicRankingMetric["format"];
 
 export function formatMarketValue(value: number, format: MarketValueFormat) {
   if (format === "percent") return percentages.format(value);

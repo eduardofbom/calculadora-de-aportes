@@ -21,7 +21,7 @@ function isPublicRanking(value: unknown): value is PublicRanking {
     && typeof value.source === "string" && isPublicReferenceDate(value.referenceDate)
     && isRecord(value.metric) && typeof value.metric.id === "string" && typeof value.metric.title === "string"
     && (value.metric.order === "asc" || value.metric.order === "desc")
-    && (value.metric.format === "multiple" || value.metric.format === "percent")
+    && (value.metric.format === "multiple" || value.metric.format === "percent" || value.metric.format === "currency")
     && (value.metric.period === undefined || typeof value.metric.period === "string")
     && Array.isArray(value.items) && value.items.length <= 5 && value.items.every((item, index) =>
       isRecord(item) && item.position === index + 1 && isPublicAsset(item.asset)
