@@ -1,6 +1,6 @@
 import type { PublicFiiFundamentals } from "../../../lib/public-market";
 import IndicatorCard, { IndicatorProvenance } from "../indicator-card";
-import styles from "./fii-fundamentals.module.css";
+import styles from "./indicator-group.module.css";
 
 const indicators = [
   { key: "bookValuePerShare", title: "Valor patrimonial por cota" },
@@ -36,7 +36,7 @@ export default function FiiFundamentals({ fundamentals }: {
           {indicators.map(({ key, title }) => {
             const indicator = fundamentals?.[key] ?? null;
             return (
-              <IndicatorCard key={key} title={title} format="currency" indicator={indicator} reference={indicator} grouped />
+              <IndicatorCard key={key} title={title} format="currency" indicator={indicator} reference={indicator} />
             );
           })}
           <IndicatorCard
@@ -45,7 +45,6 @@ export default function FiiFundamentals({ fundamentals }: {
             indicator={vacancyIndicator}
             reference={vacancy?.applicability === "not-applicable" ? vacancy : vacancyIndicator}
             emptyValue={vacancyStatus}
-            grouped
           />
         </div>
       </section>

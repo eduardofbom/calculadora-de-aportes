@@ -55,6 +55,7 @@ test("exibe o ranking por Dividend Yield nas duas categorias e abre a ficha com 
   const stocks = page.getByRole("region", { name: "Ações (incluindo units)" });
   const funds = page.getByRole("region", { name: "FIIs" });
   await expect(stocks.getByRole("heading", { name: "Maiores Dividend Yields" })).toBeVisible();
+  await expect(stocks.getByText("Fonte Proventos de teste · Fechamentos de teste")).toBeVisible();
   await expect(stocks.getByRole("listitem")).toHaveText([/UNIT11.*Energia Exemplo.*12,50%/]);
   await expect(funds.getByRole("listitem")).toHaveText([/FUND11.*Fundo Exemplo.*0,00%/]);
   await expect(funds.getByText("Cobertura parcial.")).toBeVisible();

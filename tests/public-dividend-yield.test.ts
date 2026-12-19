@@ -82,3 +82,12 @@ test("classifica o DY de ações, units e FIIs pelos proventos brutos pagos na j
   assert.equal((await market.asset("QUIN3"))?.dividendYield?.value, 0);
   assert.equal((await market.asset("INVA11"))?.dividendYield?.value, null);
 });
+
+test("informa as fontes dos pagamentos e fechamentos de cada categoria do ranking", async () => {
+  const stock = candidate("ABCD3", "stock", 1);
+  const unit = candidate("UNIT11", "unit", 2);
+  unit.priceHistory.source = "Outra bolsa de teste";
+  const [stocks, funds] = await marketFor([stock, unit, candidate("FUND11", "fii", 1)]).rankings();
+  assert.equal(stocks.source, "Proventos de teste · Outra bolsa de teste · Fechamentos de teste");
+  assert.equal(funds.source, "Proventos de teste · Fechamentos de teste");
+});

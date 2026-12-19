@@ -1,12 +1,10 @@
 import HistoryChart from "./history-chart";
 import { money } from "../../../lib/calculator";
-import { isPublicPriceHistory } from "../../../lib/public-market";
 import type { PublicPriceHistory } from "../../../lib/public-market";
 import { formatMarketReferenceDate } from "../market-format";
 import styles from "./price-history.module.css";
 
-export default function PriceHistory({ history }: { history?: PublicPriceHistory | null }) {
-  const data = isPublicPriceHistory(history) ? history : null;
+export default function PriceHistory({ history: data }: { history?: PublicPriceHistory | null }) {
   return (
     <section className={`research-panel ${styles.panel}`} aria-labelledby="price-history-title">
       <h2 id="price-history-title">Histórico de preços</h2>

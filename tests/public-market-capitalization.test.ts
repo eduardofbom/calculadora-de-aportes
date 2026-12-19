@@ -119,3 +119,23 @@ test("omite valores sem referência comparável ou empresa sem liquidez compará
   assert.deepEqual((await market.asset(fund.symbol))?.marketCapitalization, reading(0));
   assert.equal((await market.asset(anotherFund.symbol))?.marketCapitalization, null);
 });
+
+test("separa o valor total do ticker mais líquido e omite totais conflitantes", async () => {
+  const entries = [
+    { asset: primaryShare, entityId: "alpha", averageDailyTradingValueBrl: 10, marketCapitalization: reading(500) },
+    { asset: unit, entityId: "alpha", averageDailyTradingValueBrl: 100 },
+    { asset: separateCompany, entityId: "beta", averageDailyTradingValueBrl: 50, marketCapitalization: reading(400) },
+    { asset: otherShare, entityId: "beta", averageDailyTradingValueBrl: 10, marketCapitalization: reading(300) },
+  ];
+  const market = createPublicMarket({
+    async search() { return []; },
+    async asset() { return null; },
+    async rankings() {
+      return [{ metric: marketCapitalizationMetric, source, referenceDate,
+        coverage: { stocks: "complete", fiis: "complete" }, entries }];
+    },
+  });
+  const [stocks] = await market.rankings();
+  assert.deepEqual(stocks.items, [{ position: 1, asset: unit, value: 500 }]);
+  assert.equal(stocks.coverage, "partial");
+});

@@ -24,34 +24,26 @@ Ticker que identifica a empresa ou o fundo no ranking de **valor de mercado**. P
 
 ## Proventos
 
-**Provento**
-
+**Provento**:
 Evento de pagamento em dinheiro por ação, unit ou cota. Inclui dividendos, juros sobre capital próprio (JCP), rendimentos e amortizações.
 
-**Data-com**
-
+**Data-com**:
 Data da posição que dá direito a receber o **provento**.
 
-**Data de pagamento**
-
+**Data de pagamento**:
 Data em que o **provento** foi pago.
 
-**Cobertura de proventos**
-
+**Cobertura de proventos**:
 Intervalo consultado pela **data de pagamento**, com indicação de cobertura completa ou parcial. A ausência de pagamentos só pode ser confirmada para um período com cobertura completa.
 
-**Dividend Yield em 12 meses**
+**Dividend Yield em 12 meses**:
+Razão entre os **proventos** elegíveis brutos pagos por unidade nos 12 meses até a data de referência e a última **cotação de fechamento** válida até essa data. A soma inclui dividendos e JCP para ações e units e rendimentos para FIIs, excluindo amortizações.
 
-Razão entre os **proventos** elegíveis brutos pagos por unidade nos 12 meses até a data de referência e a última **cotação de fechamento** válida até essa data. Considera dividendos e JCP para ações e units e rendimentos para FIIs. Amortizações não entram na soma.
-
-**Fechamento mensal**
-
+**Fechamento mensal**:
 Último **pregão** do mês na B3. A data desse pregão independe da disponibilidade da **cotação de fechamento** do ativo.
 
-**Fechamento anual**
-
+**Fechamento anual**:
 Último **pregão** do ano na B3, mesmo quando falta a **cotação de fechamento** do ativo.
 
-**Dividend Yield anual no histórico**
-
+**Dividend Yield anual no histórico**:
 Soma dos **proventos** elegíveis pagos nos cinco anos até o **fechamento anual**, por ação, unit ou cota. Em percentual, divide-se essa soma pela **cotação de fechamento** daquele pregão e multiplica-se por 100.

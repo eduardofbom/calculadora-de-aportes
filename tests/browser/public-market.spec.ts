@@ -103,3 +103,29 @@ test("explora fechamentos datados e encontra a lacuna no gráfico da ficha", asy
   await expect(history.getByText("Indisponível", { exact: true })).toBeVisible();
   await expect(history.getByRole("slider")).toHaveCount(0);
 });
+
+test("preserva a data civil da cotação e converte instantes para São Paulo", async ({ page }) => {
+  for (const [time, expected] of [["2026-12-10", "10/12/2026"], ["2026-12-10T01:00:00Z", "09/12/2026"]]) {
+    await page.route("**/api/pesquisa/ACAO3", (route) => route.fulfill({
+      json: { asset: assets[0], quote: { cents: 100, source: "Teste", time } },
+    }));
+    await page.goto("/pesquisa/ACAO3");
+    await expect(page.getByRole("region", { name: "Última cotação" }).locator("time")).toHaveText(expected);
+  }
+});
+
+test("agrupa os quatro indicadores comuns mesmo com blocos opcionais inválidos", async ({ page }) => {
+  await page.route("**/api/pesquisa/ACAO3", (route) => route.fulfill({
+    json: {
+      asset: assets[0], quote: quotes[0], monthlyYield: [{}], distributions: { events: [] },
+      dividendYield: { source: "Inválida", referenceDate: "2026-12-10", value: 0.3 },
+      priceAppreciation: { source: "Inválida", referenceDate: "2026-12-10", value: 0.5 },
+    },
+  }));
+  await page.goto("/pesquisa/ACAO3");
+  const group = page.getByRole("region", { name: "Indicadores comuns" });
+  for (const name of ["Dividend Yield", "P/VP", "Valorização em 12 meses", "Valor de mercado"]) {
+    await expect(group.getByRole("region", { name, exact: true })).toContainText("Indisponível");
+  }
+  await expect(group).not.toContainText("Inválida");
+});

@@ -1,6 +1,6 @@
 import { isRecord } from "./calculator.ts";
 import type { PublicAssetType } from "./public-market.ts";
-import { isPublicReferenceDate } from "./public-rankings.ts";
+import { isPublicReferenceDate } from "./public-dates.ts";
 
 export type PublicDistributionType = "dividend" | "jcp" | "income" | "amortization";
 

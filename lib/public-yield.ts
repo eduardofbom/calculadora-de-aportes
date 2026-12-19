@@ -1,6 +1,6 @@
 import type { PublicDistributionHistory } from "./public-distributions.ts";
 import type { PublicMarketReference, PublicPriceHistory, PublicPricePoint } from "./public-market.ts";
-import { isPublicReferenceDate } from "./public-rankings.ts";
+import { anniversaryDate, isPublicReferenceDate } from "./public-dates.ts";
 
 export interface PublicYieldPoint {
   date: string;
@@ -17,10 +17,7 @@ export interface PublicDividendYield extends PublicMarketReference {
 /** Requires distributions normalized for the asset class. */
 export function eligibleSum(history: PublicDistributionHistory | null | undefined, end: string, years = 1) {
   if (!history || history.coverage.status !== "complete" || !isPublicReferenceDate(end)) return null;
-  const start = new Date(end);
-  const month = start.getUTCMonth();
-  start.setUTCFullYear(start.getUTCFullYear() - years);
-  if (start.getUTCMonth() !== month) start.setUTCDate(0);
+  const start = new Date(anniversaryDate(end, years));
   start.setUTCDate(start.getUTCDate() + 1);
   const from = start.toISOString().slice(0, 10);
   if (history.coverage.from > from || history.coverage.through < end) return null;

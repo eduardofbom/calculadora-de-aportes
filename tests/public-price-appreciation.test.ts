@@ -20,6 +20,7 @@ function history(initialRaw: number, initialComparable: number | null, final: nu
     source,
     referenceDate,
     period: { start: initialSession, end: referenceDate },
+    comparisonSessions: { asOf: referenceDate, initial: initialSession, final: finalSession },
     points: [
       { date: initialSession, closeCents: initialRaw, comparableCents: initialComparable },
       { date: "2025-12-08", closeCents: 1100, comparableCents: 1100 },
@@ -104,4 +105,26 @@ test("em 29 de fevereiro, seleciona o fechamento de 28 de fevereiro do ano anter
   });
 
   assert.equal((await market.asset(asset.symbol))?.priceAppreciation?.value, 0.25);
+});
+
+test("não substitui pregões ausentes por cotações antigas na ficha ou no ranking", async () => {
+  const asset: PublicAsset = { symbol: "ACAO3", name: "Exemplo", type: "stock" };
+  const valid = history(1000, 1000, 1500);
+  for (const priceHistory of [
+    { ...valid, comparisonSessions: undefined },
+    { ...valid, points: [valid.points[0], { ...valid.points[2], date: "2026-01-02" }] },
+    { ...valid, period: { start: "2025-01-02", end: referenceDate },
+      points: [{ ...valid.points[0], date: "2025-01-02" }, valid.points[2]] },
+  ]) {
+    const market = createPublicMarket({
+      async search() { return []; },
+      async asset() { return { asset, quote: null, priceHistory }; },
+      async rankings() {
+        return [{ metric, source, referenceDate, coverage: { stocks: "complete", fiis: "complete" },
+          entries: [{ asset, priceHistory }] }];
+      },
+    });
+    assert.equal((await market.asset(asset.symbol))?.priceAppreciation, null);
+    assert.deepEqual((await market.rankings())[0].items, []);
+  }
 });

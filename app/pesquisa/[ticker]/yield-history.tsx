@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { isPublicPriceHistory } from "../../../lib/public-market";
 import type { PublicAssetDetail } from "../../../lib/public-market";
-import { isPublicReferenceDate } from "../../../lib/public-rankings";
 import { formatMarketReferenceDate, formatMarketValue } from "../market-format";
 import HistoryChart from "./history-chart";
 import styles from "./yield-history.module.css";
@@ -16,14 +14,8 @@ export default function YieldHistory({ detail }: { detail: PublicAssetDetail }) 
   const [annual, setAnnual] = useState(false);
   const { distributions } = detail;
   const series = annual ? detail.annualYield : detail.monthlyYield;
-  const prices = isPublicPriceHistory(detail.priceHistory) ? detail.priceHistory : null;
-  const points = Array.isArray(series) && series.every((point) => isPublicReferenceDate(point?.date))
-    ? series.map(({ date, amount, ratio }) => {
-      const value = percent ? ratio : amount;
-      const covered = distributions?.coverage.status === "complete" && (!percent || prices);
-      return { date, value: covered && Number.isFinite(value) ? value : null };
-    })
-    : [];
+  const prices = detail.priceHistory;
+  const points = (series ?? []).map(({ date, amount, ratio }) => ({ date, value: percent ? ratio : amount }));
 
   return (
     <section className={`research-panel ${styles.panel}`} aria-labelledby="yield-title">

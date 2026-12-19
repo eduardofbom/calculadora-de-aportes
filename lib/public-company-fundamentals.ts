@@ -1,5 +1,5 @@
 import { isRecord } from "./calculator.ts";
-import { isPublicReferenceDate } from "./public-rankings.ts";
+import { isPublicReferenceDate } from "./public-dates.ts";
 
 export interface PublicCompanyFundamentals {
   source: string;

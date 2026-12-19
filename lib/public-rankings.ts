@@ -1,3 +1,7 @@
+import { normalizePublicDistributions } from "./public-distributions.ts";
+import { calculatePriceAppreciation, isPublicPriceHistory } from "./public-prices.ts";
+import { currentDividendYield } from "./public-yield.ts";
+import { isPublicReferenceDate } from "./public-dates.ts";
 import type { PublicDistributionHistory } from "./public-distributions.ts";
 import type { PublicAsset, PublicIndicator, PublicPriceHistory } from "./public-market.ts";
 
@@ -72,38 +76,121 @@ export interface PublicRanking {
   items: { position: number; asset: PublicAsset; value: number }[];
 }
 
-export function isPublicReferenceDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+function marketCapitalizationEntries(input: PublicRankingInput, entries: readonly PublicRankingEntry[]) {
+  const groups = new Map<string, PublicRankingEntry[]>();
+  const candidates: { asset: PublicAsset; value?: number }[] = [];
+
+  for (const entry of entries) {
+    const { asset, entityId } = entry;
+    if (typeof entityId !== "string" || !entityId.trim()) {
+      candidates.push({ asset });
+      continue;
+    }
+    const key = `${asset.type === "fii" ? "fii" : "company"}:${entityId.trim()}`;
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+
+  function valueFor({ marketCapitalization }: PublicRankingEntry) {
+    const reading = marketCapitalization;
+    return reading && reading.source === input.source && reading.referenceDate === input.referenceDate
+      && Number.isFinite(reading.value) && reading.value > 0 ? reading.value : undefined;
+  }
+
+  for (const group of groups.values()) {
+    const isFund = group[0].asset.type === "fii";
+    if (!isFund && new Set(group.map(({ asset }) => asset.symbol)).size > 1 && group.some((entry) => {
+      const volume = entry.averageDailyTradingValueBrl;
+      return typeof volume !== "number" || !Number.isFinite(volume) || volume < 0;
+    })) {
+      candidates.push({ asset: group[0].asset });
+      continue;
+    }
+
+    group.sort((left, right) =>
+      (isFund ? 0 : (right.averageDailyTradingValueBrl ?? 0) - (left.averageDailyTradingValueBrl ?? 0))
+      || left.asset.symbol.localeCompare(right.asset.symbol, "pt-BR"),
+    );
+    const selected = isFund ? group.find((entry) => valueFor(entry) !== undefined) ?? group[0] : group[0];
+    const totals = new Set(group.map(valueFor).filter((value) => value !== undefined));
+    candidates.push({ asset: selected.asset, value: totals.size === 1 ? [...totals][0] : undefined });
+  }
+
+  return candidates;
+}
+
+interface Candidate {
+  asset: PublicAsset;
+  value?: unknown;
+  sources?: string[];
+}
+
+function prepareRanking(input: PublicRankingInput): { metric: PublicRankingMetric; entries: readonly Candidate[] } {
+  const { entries, referenceDate } = input;
+  switch (input.metric.id) {
+    case dividendYieldMetric.id:
+      return {
+        metric: dividendYieldMetric,
+        entries: entries.map(({ asset, distributions, priceHistory }) => {
+          const payments = normalizePublicDistributions(distributions, asset.type);
+          const prices = isPublicPriceHistory(priceHistory) ? priceHistory : null;
+          return {
+            asset,
+            value: currentDividendYield(payments, prices, referenceDate)?.value,
+            sources: payments && prices ? [payments.source, prices.source] : [],
+          };
+        }),
+      };
+    case marketCapitalizationMetric.id:
+      return { metric: marketCapitalizationMetric, entries: marketCapitalizationEntries(input, entries) };
+    case priceAppreciationMetric.id:
+      return {
+        metric: priceAppreciationMetric,
+        entries: entries.map(({ asset, priceHistory }) => ({
+          asset,
+          value: isPublicPriceHistory(priceHistory)
+            ? calculatePriceAppreciation(priceHistory, referenceDate)?.value
+            : undefined,
+        })),
+      };
+    default:
+      return input;
+  }
 }
 
 // Compare raw values, then order equal values by the B3 ticker.
 export function rankPublicMarket(input: PublicRankingInput): PublicRanking[] {
-  const { metric, referenceDate, source, entries, coverage } = input;
+  const { referenceDate, source, coverage } = input;
   if (!isPublicReferenceDate(referenceDate) || !source.trim()) return [];
 
+  const { metric, entries } = prepareRanking(input);
   return publicRankingCategories.map((category) => {
     const candidates = entries.filter(({ asset }) => (asset.type === "fii") === (category === "fiis"));
-    const valid = candidates.flatMap(({ asset, value }) => {
+    const valid = candidates.flatMap(({ asset, value, sources }) => {
       if (typeof value !== "number" || !Number.isFinite(value)) return [];
       if (metric.id === priceToBookMetric.id && value <= 0) return [];
-      return [{ asset, value }];
+      return [{ asset, value, sources }];
     });
     const direction = metric.order === "asc" ? 1 : -1;
     valid.sort((left, right) => direction * (left.value - right.value)
       || left.asset.symbol.localeCompare(right.asset.symbol, "pt-BR"));
 
     const symbols = new Set<string>();
+    const sources = new Set<string>();
     const items = [];
     for (const row of valid) {
       if (symbols.has(row.asset.symbol)) continue;
       symbols.add(row.asset.symbol);
-      items.push({ ...row, position: items.length + 1 });
+      for (const source of row.sources ?? []) sources.add(source);
+      items.push({ asset: row.asset, value: row.value, position: items.length + 1 });
       if (items.length === 5) break;
     }
 
     const partial = coverage[category] === "partial" || items.length < 5 || valid.length < candidates.length;
-    return { metric, category, referenceDate, source, coverage: partial ? "partial" : "complete", items };
+    return {
+      metric, category, referenceDate, source: [...sources].join(" · ") || source,
+      coverage: partial ? "partial" : "complete", items,
+    };
   });
 }

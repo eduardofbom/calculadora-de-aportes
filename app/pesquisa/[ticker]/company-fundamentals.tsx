@@ -38,7 +38,7 @@ export default function CompanyFundamentals({ fundamentals }: {
           const indicator = fundamentals && value != null
             ? { value, source: fundamentals.source, referenceDate: fundamentals.referenceDate }
             : null;
-          return <IndicatorCard key={key} title={title} indicator={indicator} format={format} grouped />;
+          return <IndicatorCard key={key} title={title} indicator={indicator} format={format} />;
         })}
       </div>
     </section>
